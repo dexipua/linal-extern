@@ -5,6 +5,7 @@
   function load() { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
   var st = load(); st.t = st.t && typeof st.t === 'object' ? st.t : {}; st.best = Math.max(0, Math.floor(+st.best || 0)); if (st.exam != null) st.exam = Math.max(0, Math.min(10, Math.floor(+st.exam || 0)));
+  st.q = st.q && typeof st.q === 'object' ? st.q : {}; Object.keys(st.q).forEach(function (k) { if (/^q[1-6]$/.test(k)) st.q[k] = Math.max(0, Math.min(3, Math.floor(+st.q[k] || 0))); else delete st.q[k]; });
   Object.keys(st.t).forEach(function (k) { var e = st.t[k] || {}; st.t[k] = { ok: Math.max(0, Math.floor(+e.ok || 0)), all: Math.max(0, Math.floor(+e.all || 0)) }; });
 
   function ri(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
@@ -171,6 +172,60 @@
       return { q: 'Оператор має в стандартному базисі матрицю ' + M(A) + '. Знайдіть його матрицю в базисі f₁ = ' + V([P[0][0], P[1][0]]) + ', f₂ = ' + V([P[0][1], P[1][1]]) + '.', ans: B,
         sol: 'T = ' + M(P) + ' (стовпці — нові базисні вектори), det T = ' + d + ', T⁻¹ = ' + M(Pi) + '. A<sub>f</sub> = T⁻¹AT = <b>' + M(B) + '</b>. Контроль: слід ' + (A[0][0] + A[1][1]) + ' і det ' + (A[0][0] * A[1][1] - A[0][1] * A[1][0]) + ' не змінюються.' };
     } },
+    dims: { name: 'розміри', make: function () {
+      var m = ri(1, 4), n = ri(2, 4), p = ri(1, 4), kind = ri(0, 3), q, r, c, why;
+      if (kind === 0) { q = 'AB'; r = m; c = p; why = '(' + m + '×' + n + ')(' + n + '×' + p + '): внутрішні розміри збігаються, зовнішні дають ' + m + '×' + p; }
+      else if (kind === 1) { q = 'BᵀAᵀ'; r = p; c = m; why = 'Bᵀ — ' + p + '×' + n + ', Aᵀ — ' + n + '×' + m + ', тож добуток ' + p + '×' + m + ' (це (AB)ᵀ)'; }
+      else if (kind === 2) { q = 'AᵀA'; r = n; c = n; why = 'Aᵀ — ' + n + '×' + m + ', A — ' + m + '×' + n + ', тож ' + n + '×' + n; }
+      else { q = 'AAᵀ'; r = m; c = m; why = 'A — ' + m + '×' + n + ', Aᵀ — ' + n + '×' + m + ', тож ' + m + '×' + m; }
+      return { q: 'A має розмір ' + m + '×' + n + ', B — ' + n + '×' + p + '. Якого розміру матриця ' + q + '?', ans: [[new F(r), new F(c)]], labels: ['рядків', 'стовпців'],
+        sol: why + '. Відповідь: <b>' + r + '×' + c + '</b>.' };
+    } },
+    vecop: { name: 'дії з векторами', make: function () {
+      var u = [ri(-4, 4), ri(-4, 4), ri(-4, 4)], v = [ri(-4, 4), ri(-4, 4), ri(-4, 4)], a = nz(-3, 3), b = nz(-3, 3);
+      var w = u.map(function (x, i) { return a * x + b * v[i]; });
+      var co = function (k, s, first) { var t = Math.abs(k) === 1 ? s : Math.abs(k) + s; return first ? (k < 0 ? '−' : '') + t : (k < 0 ? ' − ' : ' + ') + t; };
+      return { q: 'u = ' + V(u) + ', v = ' + V(v) + '. Обчисліть ' + co(a, 'u', true) + co(b, 'v') + '.', ans: [w.map(function (x) { return new F(x); })], labels: ['x', 'y', 'z'],
+        sol: 'Покоординатно: ' + u.map(function (x, i) { return cell(a) + '·' + (x < 0 ? '(' + cell(x) + ')' : cell(x)) + ' + ' + cell(b) + '·' + (v[i] < 0 ? '(' + cell(v[i]) + ')' : cell(v[i])) + ' = ' + cell(w[i]); }).join('; ') + '. Відповідь <b>' + V(w) + '</b>.' };
+    } },
+    arith: { name: 'матрична арифметика', make: function () {
+      var A = mat(2, 3, -4, 4), B = mat(3, 2, -4, 4), a = nz(-2, 3), b = nz(-2, 2);
+      var Bt = [[B[0][0], B[1][0], B[2][0]], [B[0][1], B[1][1], B[2][1]]];
+      var R = A.map(function (r, i) { return r.map(function (x, j) { return new F(a * x + b * Bt[i][j]); }); });
+      return { q: 'A = ' + M(A) + ', B = ' + M(B) + '. Обчисліть ' + (a === 1 ? '' : a === -1 ? '−' : cell(a)) + 'A ' + (b < 0 ? '− ' : '+ ') + (Math.abs(b) === 1 ? '' : Math.abs(b)) + 'Bᵀ.', ans: R,
+        sol: 'Bᵀ = ' + M(Bt) + ' (рядки B стали стовпцями, розмір 2×3, як в A). Далі поелементно: <b>' + M(R) + '</b>.' };
+    } },
+    cramer: { name: 'Крамер', make: function () {
+      var A, d, x = [ri(-4, 4), ri(-4, 4)];
+      do { A = mat(2, 2, -5, 5); d = A[0][0] * A[1][1] - A[0][1] * A[1][0]; } while (d === 0);
+      var b = A.map(function (r) { return r[0] * x[0] + r[1] * x[1]; });
+      var dx = b[0] * A[1][1] - A[0][1] * b[1], dy = A[0][0] * b[1] - b[0] * A[1][0];
+      return { q: 'Для системи знайдіть Δ, Δₓ і Δᵧ (правило Крамера): <span class="sys">' + A.map(function (r, i) { return lin(r, ['x', 'y']) + ' = ' + cell(b[i]); }).join('<br>') + '</span>',
+        ans: [[new F(d), new F(dx), new F(dy)]], labels: ['Δ', 'Δₓ', 'Δᵧ'],
+        sol: 'Δ = det ' + M(A) + ' = ' + d + '; у Δₓ перший стовпець замінено на b: det ' + M([[b[0], A[0][1]], [b[1], A[1][1]]]) + ' = ' + dx + '; у Δᵧ — другий: det ' + M([[A[0][0], b[0]], [A[1][0], b[1]]]) + ' = ' + dy +
+          '. Тоді x = Δₓ/Δ = ' + x[0] + ', y = Δᵧ/Δ = ' + x[1] + '. Метод застосовний, бо Δ ≠ 0.' };
+    } },
+    lincomb: { name: 'лінійна комбінація', make: function () {
+      var u, v, c, a = 0, b = 0;
+      do { u = [ri(-3, 3), ri(-3, 3), ri(-3, 3)]; v = [ri(-3, 3), ri(-3, 3), ri(-3, 3)];
+        c = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; } while (!c[0] && !c[1] && !c[2]);
+      while (!a && !b) { a = ri(-3, 3); b = ri(-3, 3); }
+      var w = u.map(function (x, i) { return a * x + b * v[i]; });
+      return { q: 'Знайдіть α і β, для яких ' + V(w) + ' = α·' + V(u) + ' + β·' + V(v) + '.', ans: [[new F(a), new F(b)]], labels: ['α', 'β'],
+        sol: 'Вектори — стовпці системи [u v | w]:' + gaussSol([[u[0], v[0], w[0]], [u[1], v[1], w[1]], [u[2], v[2], w[2]]], 2) + 'α = <b>' + a + '</b>, β = <b>' + b + '</b>. Перевірте: ' + a + '·' + V(u) + ' + (' + b + ')·' + V(v) + ' = ' + V(w) + '.' };
+    } },
+    dep: { name: 'залежність', make: function () {
+      var a1, a2, c1, c2, a3, pos, k, coef, d0;
+      do {
+        a1 = [ri(-3, 3), ri(-3, 3), ri(-3, 3)]; a2 = [ri(-3, 3), ri(-3, 3), ri(-3, 3)]; c1 = nz(-2, 2); c2 = nz(-2, 2);
+        a3 = a1.map(function (x, i) { return c1 * x + c2 * a2[i]; }); pos = ri(0, 2); k = a3[pos];
+        var o = [0, 1, 2].filter(function (i) { return i !== pos; });
+        coef = a1[o[0]] * a2[o[1]] - a1[o[1]] * a2[o[0]];
+      } while (!coef);
+      var t = a3.map(function (x, i) { return i === pos ? 'k' : cell(x); });
+      return { q: 'При якому k вектори ' + V(a1) + ', ' + V(a2) + ' і (' + t.join(', ') + ') лінійно залежні?', ans: [[new F(k)]], labels: ['k'],
+        sol: 'Три вектори в ℝ³ залежні ⇔ визначник матриці з них дорівнює 0. Визначник лінійний відносно k: розкладіть за рядком із k і прирівняйте до 0. Отримаєте <b>k = ' + k + '</b>. Тоді третій вектор = ' + c1 + '·a₁ + (' + c2 + ')·a₂ — явна залежність.' };
+    } },
     det4: { name: 'det 4×4', make: function () {
       /* A = L·U with unit lower L and upper U: det A = product of U's diagonal, entries stay small */
       var L = [[1, 0, 0, 0], [ri(-2, 2), 1, 0, 0], [ri(-2, 2), ri(-1, 1), 1, 0], [ri(-1, 1), ri(-1, 1), ri(-1, 1), 1]];
@@ -226,11 +281,12 @@
   function stats() {
     var ok = 0, all = 0; keys.forEach(function (k) { var t = st.t[k]; if (t) { ok += t.ok; all += t.all; } });
     statEl.innerHTML = '<span>Серія <b>' + streak + '</b></span><span>Рекорд <b>' + st.best + '</b></span><span>Правильно з першої спроби <b>' + ok + ' / ' + all + '</b></span>' +
-      (st.exam ? '<span>Найкращий міні-тест <b>' + st.exam + ' / 10</b></span>' : '');
+      (st.exam ? '<span>Найкращий міні-тест <b>' + st.exam + ' / 10</b></span>' : '') +
+      (Object.keys(st.q).length ? '<span>Квізи: ' + Object.keys(st.q).sort().map(function (k) { return k.toUpperCase() + ' <b>' + st.q[k] + '/3</b>'; }).join(' · ') + '</span>' : '');
   }
   var hist = [], pos = -1, histEl = document.getElementById('thist'), bPrev = document.getElementById('btn-prev');
   function newTask() {
-    var act = keys.filter(function (k) { return on[k]; }), k = act[ri(0, act.length - 1)];
+    var act = keys.filter(function (k) { return on[k]; }), k = exam && exam.seq ? exam.seq[exam.i % exam.seq.length] : act[ri(0, act.length - 1)];
     var item = { key: k, cur: GEN[k].make(), vals: {}, status: 'new', tried: false, fbT: '', fbC: 'fb', sol: false };
     if (exam) { render(item); return; }
     hist.push(item);
@@ -245,7 +301,7 @@
   }
   function render(it) {
     curKey = it.key; cur = it.cur; tried = it.tried;
-    var num = exam ? 'Задача ' + (exam.i + 1) + ' з 10 · ' : 'Задача ' + (pos + 1) + (pos < hist.length - 1 ? ' (з історії)' : '') + ' · ';
+    var num = exam ? 'Задача ' + (exam.i + 1) + ' з ' + exam.n + ' · ' : 'Задача ' + (pos + 1) + (pos < hist.length - 1 ? ' (з історії)' : '') + ' · ';
     qEl.innerHTML = '<span class="eyebrow">' + num + GEN[curKey].name + '</span><div>' + cur.q + '</div>';
     var A = cur.ans, html;
     if (cur.labels) {
@@ -312,8 +368,8 @@
 
   /* ---------- mini-test ---------- */
   function fmtT(s) { var m = Math.floor(s / 60), x = s % 60; return (m < 10 ? '0' : '') + m + ':' + (x < 10 ? '0' : '') + x; }
-  function startExam() {
-    saveCur(); exam = { i: 0, res: [], left: 900 };
+  function startExam(o) {
+    o = o || {}; saveCur(); exam = { i: 0, res: [], n: o.n || 10, secs: o.secs || 900, left: o.secs || 900, seq: o.seq || null, qid: o.qid || null, title: o.title || 'Міні-тест' };
     box.classList.add('exam'); exRes.hidden = true; bSol.hidden = true; bNext.textContent = 'Пропустити →'; bCheck.textContent = 'Відповісти';
     bExam.textContent = 'Завершити міні-тест';
     exBar.hidden = false; tick();
@@ -321,42 +377,48 @@
     next();
   }
   function tick() {
-    exBar.innerHTML = '<span>Міні-тест</span><span>Задача <b>' + Math.min(exam.i + 1, 10) + ' / 10</b></span><span>Залишилось <b class="' + (exam.left <= 120 ? 'low' : '') + '">' + fmtT(exam.left) + '</b></span>' +
+    exBar.innerHTML = '<span>' + exam.title + '</span><span>Задача <b>' + Math.min(exam.i + 1, exam.n) + ' / ' + exam.n + '</b></span><span>Залишилось <b class="' + (exam.left <= 120 ? 'low' : '') + '">' + fmtT(exam.left) + '</b></span>' +
       '<span class="dots">' + exam.res.map(function (r) { return '<i class="' + (r.ok ? 'y' : 'n') + '"></i>'; }).join('') + '</span>';
   }
   function examAnswer(skip) {
     var g = skip ? { ok: false } : grade(false);
     exam.res.push({ q: cur.q, sol: cur.sol, ok: g.ok, name: GEN[curKey].name, skip: !!skip });
     exam.i++;
-    if (exam.i >= 10) finishExam(); else { tick(); next(); }
+    if (exam.i >= exam.n) finishExam(); else { tick(); next(); }
   }
   function finishExam() {
     if (!exam) return;
     clearInterval(exam.iv);
-    var res = exam.res, score = res.filter(function (r) { return r.ok; }).length, used = 900 - exam.left;
-    if (score > (st.exam || 0)) st.exam = score; save();
-    var verdict = score >= 9 ? 'Відмінно: ви готові до тесту.' : score >= 7 ? 'Добре. Перегляньте помилки нижче.' : score >= 5 ? 'Непогано, але варто ще потренуватися на темах з помилками.' : 'Поверніться до конспекту й задач цих тем, а потім спробуйте ще раз.';
-    exRes.innerHTML = '<h3>Результат: ' + score + ' / 10 · час ' + fmtT(used) + '</h3><p>' + verdict + '</p><ol>' +
+    var res = exam.res, score = res.filter(function (r) { return r.ok; }).length, used = exam.secs - exam.left, N = exam.n, sh = score / N;
+    if (exam.qid) { if (score > (st.q[exam.qid] || 0)) st.q[exam.qid] = score; } else if (N === 10 && score > (st.exam || 0)) st.exam = score;
+    save();
+    var verdict = sh >= .9 ? 'Відмінно: ви готові.' : sh >= .66 ? 'Добре. Перегляньте помилки нижче.' : sh >= .5 ? 'Непогано, але варто ще потренуватися на темах з помилками.' : 'Поверніться до конспекту й задач цих тем, а потім спробуйте ще раз.';
+    exRes.innerHTML = '<h3>' + exam.title + ': ' + score + ' / ' + N + ' · час ' + fmtT(used) + '</h3><p>' + verdict + '</p><ol>' +
       res.map(function (r) { return '<li class="' + (r.ok ? 'y' : 'n') + '"><b>' + (r.ok ? '✓' : r.skip ? '— пропущено' : '✗') + '</b> <span class="mut">' + r.name + '</span><div>' + r.q + '</div>' + (r.ok ? '' : '<div class="sol">' + r.sol + '</div>') + '</li>'; }).join('') +
-      (res.length < 10 ? '<li class="n"><b>Час вийшов</b> до задачі ' + (res.length + 1) + '.</li>' : '') + '</ol>';
+      (res.length < N ? '<li class="n"><b>Час вийшов</b> до задачі ' + (res.length + 1) + '.</li>' : '') + '</ol>';
     exRes.hidden = false; exam = null; box.classList.remove('exam'); exBar.hidden = true;
     bSol.hidden = false; bNext.textContent = 'Наступна →'; bCheck.textContent = 'Перевірити'; bExam.textContent = 'Міні-тест: 10 задач за 15 хв';
     stats(); newTask();
     exRes.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   bExam.addEventListener('click', function () { if (exam) finishExam(); else startExam(); });
+  window.addEventListener('beforeunload', function (e) { if (exam) { e.preventDefault(); e.returnValue = ''; } });
   /* mini-test presets that mirror the three course tests */
   var PRESETS = {
-    t1: ['sle2', 'sle3', 'param'],
-    t2: ['mul', 'inv2', 'mateq', 'prop'],
-    t3: ['det2', 'det3', 'det4', 'prop', 'area', 'geom', 'comp']
+    t1: ['sle2', 'sle3', 'param', 'mul', 'dims', 'arith', 'geom', 'comp'],
+    t2: ['inv2', 'mateq', 'det2', 'det3', 'det4', 'prop', 'area', 'cramer'],
+    t3: ['lincomb', 'dep', 'param'],
+    q1: ['sle2', 'param', 'sle3'], q2: ['vecop', 'arith', 'dims'], q3: ['mul', 'dims', 'geom'],
+    q4: ['inv2', 'mateq', 'sle2'], q5: ['det2', 'prop', 'cramer'], q6: ['lincomb', 'dep', 'param']
   };
   [].forEach.call(document.querySelectorAll('[data-preset]'), function (b) {
     b.addEventListener('click', function () {
       if (exam) finishExam();
       var want = PRESETS[b.dataset.preset];
       keys.forEach(function (k) { on[k] = want.indexOf(k) >= 0; var c = document.getElementById('tp-' + k); if (c) c.setAttribute('aria-pressed', on[k] ? 'true' : 'false'); });
-      startExam();
+      var id = b.dataset.preset;
+      if (id.charAt(0) === 'q') startExam({ n: 3, secs: 720, seq: shuffle(want.slice()), qid: id, title: 'Квіз ' + id.charAt(1) });
+      else startExam({ title: 'Як тест ' + id.charAt(1) });
       box.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
   });

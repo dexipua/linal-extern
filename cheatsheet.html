@@ -8,7 +8,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2323407a'/%3E%3Ctext x='16' y='22' font-size='15' font-family='sans-serif' font-weight='700' fill='white' text-anchor='middle'%3EAx%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=JetBrains+Mono:wght@700&family=Manrope:wght@600;800&display=swap">
-<link rel="stylesheet" href="assets/style.css?v=22">
+<link rel="stylesheet" href="assets/style.css?v=23">
 <script>try{var t=localStorage.getItem("linal-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}try{document.documentElement.setAttribute("data-mode",localStorage.getItem("linal-mode")||"super")}catch(e){document.documentElement.setAttribute("data-mode","super")}</script>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Лінал · екстерн">
@@ -25,15 +25,16 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Лінал">
 </head><body>
-<header class="top"><div class="wrap wide"><a class="brand" href="index.html"><i>Ax</i>Лінал<span class="bx"> · екстерн</span></a><nav aria-label="Розділи"><a href="index.html">Головна</a><a href="material.html">Конспект</a><a href="problems.html">Задачі</a><a href="trainer.html">Тренажер</a><a href="lab.html">Лабораторія</a><a href="tests.html">Контрольні</a><a href="cheatsheet.html" aria-current="page">Шпаргалка</a></nav></div></header>
+<header class="top"><div class="wrap wide"><a class="brand" href="index.html"><i>Ax</i>Лінал<span class="bx"> · екстерн</span></a><nav aria-label="Розділи"><a href="index.html">Головна</a><a href="path.html">Шлях</a><a href="material.html">Конспект</a><a href="problems.html">Задачі</a><a href="trainer.html">Тренажер</a><a href="lab.html">Лабораторія</a><a href="tests.html">Контрольні</a><a href="cheatsheet.html" aria-current="page">Шпаргалка</a></nav></div></header>
 <main><div class="wrap wide">
 <div class="row noprint" style="justify-content:space-between;margin-bottom:10px">
   <div><p class="eyebrow">Аркуш А4</p><h1>Шпаргалка</h1></div>
-  <button class="btn" type="button" data-act="print">Друкувати / зберегти PDF</button>
+  <div class="row"><button class="btn sm" type="button" data-print="s1">Друкувати аркуш 1</button><button class="btn sm" type="button" data-print="s2">Аркуш 2</button><button class="btn sm" type="button" data-print="s3">Аркуш 3</button><button class="btn sm ghost" type="button" data-act="print">Усі</button></div>
 </div>
-<p class="mut noprint">На тест дозволено один односторонній аркуш А4. Сторінка верстається під друк на одному аркуші. Краще перепишіть її від руки й додайте те, у чому самі помиляєтесь.</p>
+<p class="mut noprint">На кожен тест MATH112 дозволено один односторонній аркуш А4 саме для його теми (на квізах — нічого). Тут три готові аркуші: кожен друкується на одній сторінці. Найкраще переписати аркуш від руки: це ще й повторення.</p>
 
-<div class="sheet">
+<div class="sheet s1">
+<h2 class="s2h">Аркуш 1 · Тест 1 · Тема 1</h2>
 <section><h3>СЛАР: скільки розв'язків</h3><ul>
 <li>Рядок 0 … 0 | c, c ≠ 0 → несумісна.</li>
 <li>Сумісна, r = n → єдиний; r &lt; n → безліч, вільних n − r.</li>
@@ -41,7 +42,7 @@
 <li>Однорідна: завжди x = 0; нетривіальні ⇔ r &lt; n ⇔ (квадратна) det = 0.</li>
 <li>Параметр: не ділити на вираз із параметром; нулі det — «підозрілі» значення.</li>
 <li>Ax = x₁a₁ + … + xₙaₙ: сумісна ⇔ b — комбінація стовпців.</li>
-<li>Крамер: xⱼ = Δⱼ / Δ, Δⱼ — j-й стовпець замінено на b.</li></ul></section>
+<li>Модель: назвати невідомі з одиницями → рівняння → розв'язок → перевірка в тексті.</li></ul></section>
 
 <section><h3>Матриці</h3><ul>
 <li>(m×n)(n×p) = m×p. AB ≠ BA загалом.</li>
@@ -50,25 +51,7 @@
 <li>DA — масштаб рядків, AD — стовпців.</li>
 <li>AᵀA, AAᵀ — симетричні. A = (A+Aᵀ)/2 + (A−Aᵀ)/2.</li>
 <li>f(A): вільний член множиться на I.</li>
-<li>Підпростір: 0 ∈ W, замкнений щодо + і ·λ.</li>
-<li>Залежні ⇔ ранг &lt; кількості векторів; n векторів у ℝⁿ: ⇔ det = 0.</li></ul></section>
-
-<section><h3>Визначник</h3><ul>
-<li>2×2: ad − bc.</li>
-<li>Саррюс (лише 3×3): a₁₁a₂₂a₃₃ + a₁₂a₂₃a₃₁ + a₁₃a₂₁a₃₂ − a₁₃a₂₂a₃₁ − a₁₂a₂₁a₃₃ − a₁₁a₂₃a₃₂.</li>
-<li>Розклад: Σ aᵢⱼ(−1)ⁱ⁺ʲMᵢⱼ; знаки + − + / − + − / + − +.</li>
-<li>Трикутна: добуток діагоналі. Обмін рядків: −; рядок·k: ·k; рядок + k·інший: без змін.</li>
-<li>det Aᵀ = det A; det(AB) = det A·det B; det(kA) = kⁿ det A; det A⁻¹ = 1/det A.</li>
-<li>Нульовий / пропорційні рядки → 0. det(A+B) ≠ det A + det B.</li>
-<li>|det| — коефіцієнт зміни площі; det &lt; 0 — зміна орієнтації.</li></ul></section>
-
-<section><h3>Обернена</h3><ul>
-<li><span class="M">a b; c d</span>⁻¹ = <span class="fr"><b>1</b><b>ad−bc</b></span><span class="M">d -b; -c a</span></li>
-<li>[A | I] → [I | A⁻¹]; нульовий рядок зліва → оберненої немає.</li>
-<li data-x="1">A⁻¹ = adj A / det A.</li>
-<li>AX = B ⇒ X = A⁻¹B; XA = B ⇒ X = BA⁻¹; AXB = C ⇒ X = A⁻¹CB⁻¹.</li>
-<li>Ax = b ⇒ x = A⁻¹b. Перевірка: AA⁻¹ = I.</li>
-<li><b>Невиродженість:</b> det ≠ 0 ⇔ ∃A⁻¹ ⇔ rank = n ⇔ стовпці незалежні ⇔ Ax = 0 лише x = 0.</li></ul></section>
+<li>Розміри: A m×n ⇒ Aᵀ n×m; AᵀA — n×n; AAᵀ — m×m.</li></ul></section>
 
 <section><h3>Перетворення площини</h3>
 <p style="margin:0 0 4px">Стовпці матриці — образи e₁ = (1, 0), e₂ = (0, 1).</p>
@@ -83,6 +66,60 @@
 <li>R(α)R(β) = R(α+β); R(φ)⁻¹ = R(−φ) = R(φ)ᵀ.</li>
 <li>30°: (√3/2, 1/2); 45°: (√2/2, √2/2); 60°: (1/2, √3/2) — (cos, sin).</li></ul></section>
 </div>
+
+<div class="sheet s2">
+<h2 class="s2h">Аркуш 2 · Тест 2 · Тема 2</h2>
+<section><h3>Обернена</h3><ul>
+<li><span class="M">a b; c d</span>⁻¹ = <span class="fr"><b>1</b><b>ad−bc</b></span><span class="M">d -b; -c a</span></li>
+<li>[A | I] → [I | A⁻¹]; нульовий рядок зліва → оберненої немає.</li>
+<li data-x="1">A⁻¹ = adj A / det A.</li>
+<li>AX = B ⇒ X = A⁻¹B; XA = B ⇒ X = BA⁻¹; AXB = C ⇒ X = A⁻¹CB⁻¹.</li>
+<li>Ax = b ⇒ x = A⁻¹b. Перевірка: AA⁻¹ = I.</li>
+<li><b>Невиродженість:</b> det ≠ 0 ⇔ ∃A⁻¹ ⇔ rank = n ⇔ стовпці незалежні ⇔ Ax = 0 лише x = 0.</li></ul></section>
+
+<section><h3>Визначник</h3><ul>
+<li>2×2: ad − bc.</li>
+<li>Саррюс (лише 3×3): a₁₁a₂₂a₃₃ + a₁₂a₂₃a₃₁ + a₁₃a₂₁a₃₂ − a₁₃a₂₂a₃₁ − a₁₂a₂₁a₃₃ − a₁₁a₂₃a₃₂.</li>
+<li>Розклад: Σ aᵢⱼ(−1)ⁱ⁺ʲMᵢⱼ; знаки + − + / − + − / + − +.</li>
+<li>Трикутна: добуток діагоналі. Обмін рядків: −; рядок·k: ·k; рядок + k·інший: без змін.</li>
+<li>det Aᵀ = det A; det(AB) = det A·det B; det(kA) = kⁿ det A; det A⁻¹ = 1/det A.</li>
+<li>Нульовий / пропорційні рядки → 0. det(A+B) ≠ det A + det B.</li>
+<li>|det| — коефіцієнт зміни площі; det &lt; 0 — зміна орієнтації.</li></ul></section>
+
+<section><h3>Квадратні системи</h3><ul>
+<li>x = A⁻¹b (лише якщо det A ≠ 0).</li>
+<li>Крамер: xⱼ = Δⱼ / Δ, Δⱼ — j-й стовпець замінено на b. Лише квадратна система, Δ ≠ 0.</li>
+<li>Δ = 0: ні обернена, ні Крамер — досліджувати Гаусом.</li>
+<li>Площа паралелограма на u, v = |det(u v)|; трикутника — половина.</li>
+<li>Перевірка: AA⁻¹ = I; розв'язок — підстановкою.</li></ul></section>
+</div>
+
+<div class="sheet s3">
+<h2 class="s2h">Аркуш 3 · Тест 3 · Тема 3</h2>
+<section><h3>Лінійна комбінація</h3><ul>
+<li>α₁a₁ + … + αₖaₖ. Чи є b комбінацією: розв'язати [a₁ … aₖ | b].</li>
+<li>Немає розв'язку — ні; один — коефіцієнти єдині; безліч — кілька способів.</li>
+<li>Ax = x₁a₁ + … + xₙaₙ (стовпці A).</li></ul></section>
+
+<section><h3>Залежність: як перевірити</h3><ul>
+<li>Залежні ⇔ c₁a₁ + … + cₖaₖ = 0 з не всіма cᵢ = 0 ⇔ один вектор виражається через інші.</li>
+<li>Стовпці A = вектори, розв'язати Ac = 0 Гаусом.</li>
+<li>Лише c = 0 (r = k) → незалежні; вільна змінна → залежні.</li>
+<li>Вільній змінній дати 1, знайти c, записати рівність явно: 2a₁ − a₂ + a₃ = 0 ⇒ a₂ = 2a₁ + a₃.</li></ul></section>
+
+<section><h3>Швидкі ознаки</h3><ul>
+<li>Нульовий вектор → залежні.</li>
+<li>Два вектори залежні ⇔ пропорційні.</li>
+<li>Векторів більше, ніж координат → залежні.</li>
+<li>n векторів у ℝⁿ: залежні ⇔ det = 0.</li>
+<li>Параметр: det(k) = 0 → «підозрілі» k, для них знайти залежність.</li></ul></section>
+
+<section><h3>Залежність у даних</h3><ul>
+<li>Стовпці X — змінні. Xc = 0, c ≠ 0 ⇒ змінна надлишкова.</li>
+<li>Приклад: (1, 2, 3) + (2, 1, 4) = (3, 3, 7), c = (1, 1, −1).</li>
+<li>Відповідь завжди підкріплювати коефіцієнтами (LO6).</li></ul></section>
+</div>
+
 <div class="sheet sheet2" data-x="1">
 <h2 class="s2h">Аркуш 2 · понад силабус (не для тесту)</h2>
 <section data-x="1"><h3>Супер: підстановки й визначники</h3><ul>
@@ -114,6 +151,6 @@
 </div>
 
 </div></main>
-<footer><div class="wrap wide">Неофіційні матеріали для самопідготовки до курсу «Linear algebra basics» (KSE, весна 2026). Задачі тренувальні; оцінювані роботи розв'язуйте самостійно згідно з політикою курсу щодо ШІ.</div></footer>
-<script src="assets/app.js?v=22"></script><script src="assets/search.js?v=22"></script>
+<footer><div class="wrap wide">Неофіційні матеріали для самопідготовки до курсу MATH112 «Basics of Linear Algebra» (KSE, 2026/27). Задачі тренувальні; оцінювані роботи розв'язуйте самостійно згідно з політикою курсу щодо ШІ.</div></footer>
+<script src="assets/app.js?v=23"></script><script src="assets/search.js?v=23"></script>
 </body></html>

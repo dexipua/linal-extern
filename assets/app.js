@@ -32,13 +32,24 @@
 
   /* ---------- progress format v2 (19.11.2026): the old deep block 5 became blocks 6–8, block 5 is now «Супер» ---------- */
   var MIG5 = {'1':'6.11', '2':'6.12', '3':'6.14', '4':'6.15', '5':'6.5', '6':'8.5', '7':'8.8', '8':'8.9', '9':'8.10', '10':'8.17', '11':'8.18', '12':'8.11', '13':'8.12', '14':'7.2', '15':'7.10', '16':'7.6', '17':'7.16', '18':'7.9', '19':'7.11', '20':'8.7', '21':'8.15', '22':'8.22'};
-  function migrateDone(d) { var o = {}; Object.keys(d || {}).forEach(function (k) { var m = /^5\.(\d+)$/.exec(k), nk = m ? MIG5[m[1]] : k; if (nk) o[nk] = 1; }); return o; }
+  /* v3 (28.11.2026): blocks 1–4 follow the MATH112 syllabus (topic 3 «linear dependence» became block 4) */
+  var MIG3 = {'1.1':'1.1','1.2':'1.2','1.3':'1.3','1.4':'1.4','1.5':'1.5','1.6':'1.6','1.7':'1.7','1.20':'1.8','1.22':'1.9','1.21':'1.10','1.23':'1.11','1.24':'1.12','1.10':'1.13','1.11':'1.14','1.12':'1.15','1.13':'1.16','1.25':'1.17','1.15':'1.19','1.16':'1.20','1.17':'1.21','1.18':'1.22','1.26':'1.23','1.27':'1.24','1.28':'1.25','1.29':'1.26','1.30':'1.27','1.19':'1.28','2.4':'2.1','2.5':'2.2','2.9':'2.3','2.22':'2.4','2.23':'2.5','2.13':'2.6','2.14':'2.7','2.10':'2.8','2.25':'2.9','2.6':'2.10','2.7':'2.11','2.8':'2.12','2.11':'2.13','2.12':'2.14','2.26':'2.15','2.15':'2.16','2.29':'2.17','2.20':'2.18','2.31':'2.19','2.16':'2.20','2.17':'2.21','2.18':'2.22','2.19':'2.23','2.27':'2.24','2.28':'2.25','2.30':'2.26','4.1':'2.27','4.2':'2.28','4.3':'2.29','4.4':'2.30','4.5':'2.31','4.6':'2.32','4.7':'2.33','4.8':'2.34','4.9':'2.35','4.10':'2.36','4.13':'2.37','4.14':'2.38','4.15':'2.39','4.16':'2.40','4.17':'2.41','4.18':'2.42','4.19':'2.43','4.20':'2.44','4.21':'2.45','4.22':'2.46','4.23':'2.47','4.24':'2.48','4.25':'2.49','4.26':'2.50','3.11':'3.1','3.12':'3.2','3.13':'3.3','3.14':'3.4','3.15':'3.5','3.16':'3.6','3.29':'3.7','3.17':'3.8','3.30':'3.9','3.34':'3.10','3.1':'3.11','3.2':'3.12','3.3':'3.13','3.4':'3.14','3.5':'3.15','3.6':'3.16','3.23':'3.17','3.25':'3.18','3.26':'3.19','3.22':'3.20','3.33':'3.21','3.7':'3.22','3.8':'3.23','3.10':'3.24','3.24':'3.25','3.28':'3.26','3.9':'3.27','3.27':'3.28','4.11':'3.29','4.12':'3.30','3.18':'3.31','3.31':'3.32','1.8':'3.33','1.9':'3.34','3.19':'3.35','3.20':'3.36','3.21':'3.37','3.32':'3.38','2.1':'4.3','2.21':'4.4','1.14':'4.5','2.2':'4.12','2.24':'4.13','2.3':'4.20'};
+  function migrateDone(d, from) {
+    var o = {}; Object.keys(d || {}).forEach(function (k) {
+      var m = /^5\.(\d+)$/.exec(k), nk = k;
+      if (from < 2 && m) nk = MIG5[m[1]]; else if (from < 3 && /^[1-4]\./.test(k)) nk = MIG3[k];
+      if (nk) o[nk] = 1;
+    }); return o;
+  }
+  function migrateRead(r, from) { if (from < 2) delete r.b5; if (from < 3) delete r.b4; return r; }
+  function migrateTests(t, from) { if (from < 3) Object.keys(t).forEach(function (k) { if (/^s[1-3]_/.test(k)) delete t[k]; }); return t; } /* tests 1–3 were rewritten */
   function migrateOnce() {
     try {
-      if (localStorage.getItem('linal-v') === '2') return;
-      if (localStorage.getItem(KEY_P)) save(KEY_P, migrateDone(load(KEY_P)));
-      var r0 = load('linal-read'); if (r0.b5) { delete r0.b5; save('linal-read', r0); }
-      localStorage.setItem('linal-v', '2');
+      var from = +localStorage.getItem('linal-v') || 1; if (from >= 3) return;
+      if (localStorage.getItem(KEY_P)) save(KEY_P, migrateDone(load(KEY_P), from));
+      if (localStorage.getItem('linal-read')) save('linal-read', migrateRead(load('linal-read'), from));
+      if (localStorage.getItem(KEY_T)) save(KEY_T, migrateTests(load(KEY_T), from));
+      localStorage.setItem('linal-v', '3');
     } catch (e) {}
   }
 
@@ -50,10 +61,10 @@
   if (!DEEP) $$('[data-d]').forEach(function (e) { if (e.parentNode) e.parentNode.removeChild(e); });
   /* outside «Супер»/«Поглиблений», the extras do not exist either (honest counts on every page) */
   if (NORMAL) $$('[data-x]').forEach(function (e) { if (e.parentNode) e.parentNode.removeChild(e); });
-  var EXTRA_P = ['1.19', '2.30', '2.31', '3.22', '3.30', '3.33', '3.34', '4.15', '4.26'];
+  var EXTRA_P = ['1.28',  '2.19',  '2.26',  '2.39',  '2.50',  '3.9',  '3.10',  '3.20',  '3.21',  '4.20'];
   /* blocks 1–4 = syllabus, 5 = «Супер», 6–8 = «Поглиблений» */
   function visKey(k) { var b = +k.split('.')[0]; return NORMAL ? b <= 4 && EXTRA_P.indexOf(k) < 0 : b <= (DEEP ? 8 : 5); }
-  var TOTALS = { normal: 112, super: 143, deep: 203 };
+  var TOTALS = { normal: 130, super: 162, deep: 222 };
   function plural(n, one, few, many) { var d = n % 10, h = n % 100; return n + ' ' + (d === 1 && h !== 11 ? one : d >= 2 && d <= 4 && (h < 12 || h > 14) ? few : many); }
   window.LINAL_MODE = MODE;
   function setMode(m) { try { localStorage.setItem('linal-mode', m); } catch (e) {} location.reload(); }
@@ -63,6 +74,7 @@
   });
   $$('.n-total').forEach(function (e) { e.textContent = plural(TOTALS[MODE], 'задача', 'задачі', 'задач'); });
   migrateOnce();
+  try { if (localStorage.getItem(KEY_P) && navigator.storage && navigator.storage.persist && !/Firefox/.test(navigator.userAgent)) navigator.storage.persisted().then(function (p) { if (!p) navigator.storage.persist(); }); } catch (e) {}
   var done = load(KEY_P);
   var doneVis = {}; Object.keys(done).forEach(function (k) { if (visKey(k)) doneVis[k] = 1; });
   if (NORMAL) $$('[data-meter]').forEach(function (m) {
@@ -269,6 +281,7 @@
       if (typeof o['linal-trainer'] === 'string') {
         try { var tr0 = JSON.parse(o['linal-trainer']) || {}, rt2 = { t: {}, best: int(tr0.best, 100000) || 0 };
           if (int(tr0.exam, 10)) rt2.exam = int(tr0.exam, 10);
+          rt2.q = {}; Object.keys(tr0.q || {}).forEach(function (k) { var v = int(tr0.q[k], 3); if (/^q[1-6]$/.test(k) && v !== null) rt2.q[k] = v; });
           Object.keys(tr0.t || {}).forEach(function (k) {
             var e = tr0.t[k] || {}, ok = int(e.ok, 1e6), all = int(e.all, 1e6);
             if (/^[a-z0-9]{2,8}$/.test(k) && ok !== null && all !== null && ok <= all) rt2.t[k] = { ok: ok, all: all };
@@ -281,12 +294,21 @@
       if (typeof o['linal-exam'] === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o['linal-exam'])) out['linal-exam'] = o['linal-exam'];
       if (['normal', 'super', 'deep'].indexOf(o['linal-mode']) >= 0) out['linal-mode'] = o['linal-mode'];
       if (int(o['linal-lab-won'], 1e6) !== null) out['linal-lab-won'] = String(int(o['linal-lab-won'], 1e6));
-      if (!Object.keys(out).length) return null;
-      if (o['linal-v'] !== '2') { /* a code saved before the v2 layout */
-        if (out['linal-done']) out['linal-done'] = JSON.stringify(migrateDone(JSON.parse(out['linal-done'])));
-        if (out['linal-read']) { var rr = JSON.parse(out['linal-read']); delete rr.b5; out['linal-read'] = JSON.stringify(rr); }
+      if (typeof o['linal-path'] === 'string') { var a4 = flags(o['linal-path'], /^[a-z0-9]{1,4}$/); if (a4) out['linal-path'] = a4; }
+      if (typeof o['linal-grades'] === 'string') {
+        try { var g0 = JSON.parse(o['linal-grades']) || {}, rg = {};
+          Object.keys(g0).forEach(function (k) { var mx = { h: 5, q: 3, t: 20 }[k.charAt(0)], v = Math.round(Number(g0[k]) * 2) / 2; if (/^([hq][1-6]|t[1-3])$/.test(k) && isFinite(v) && v >= 0 && v <= mx) rg[k] = v; });
+          out['linal-grades'] = JSON.stringify(rg); } catch (e) {}
       }
-      out['linal-v'] = '2';
+      if (typeof o['linal-bk'] === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o['linal-bk'])) out['linal-bk'] = o['linal-bk'];
+      if (!Object.keys(out).length) return null;
+      var from = Math.max(1, Math.min(3, Math.floor(+o['linal-v'] || 1)));
+      if (from < 3) { /* a code saved before the current layout */
+        if (out['linal-done']) out['linal-done'] = JSON.stringify(migrateDone(JSON.parse(out['linal-done']), from));
+        if (out['linal-read']) out['linal-read'] = JSON.stringify(migrateRead(JSON.parse(out['linal-read']), from));
+        if (out['linal-tests']) out['linal-tests'] = JSON.stringify(migrateTests(JSON.parse(out['linal-tests']), from));
+      }
+      out['linal-v'] = '3';
       return out;
     }
     function enc(o) { return btoa(unescape(encodeURIComponent(JSON.stringify(o)))); }
@@ -297,15 +319,52 @@
       if (navigator.clipboard) navigator.clipboard.writeText(code).then(done2, function () { msgB.textContent = 'Скопіюйте код із поля вручну (Ctrl+C).'; });
       else msgB.textContent = 'Скопіюйте код із поля вручну (Ctrl+C).';
     });
+    function restore(o) {
+      var clean = sanitizeBackup(o);
+      if (!clean) throw new Error('bad backup');
+      Object.keys(clean).forEach(function (k) { localStorage.setItem(k, clean[k]); });
+      msgB.textContent = 'Прогрес відновлено. Оновлюю сторінку…'; setTimeout(function () { location.reload(); }, 900);
+    }
+    function markBk() { try { localStorage.setItem('linal-bk', today()); } catch (e) {} bkView(); }
     document.getElementById('bk-import').addEventListener('click', function () {
-      try {
-        var o = dec(out.value), n = 0;
-        var clean = sanitizeBackup(o);
-        if (!clean) throw new Error('bad code');
-        Object.keys(clean).forEach(function (k) { localStorage.setItem(k, clean[k]); n++; });
-        msgB.textContent = 'Прогрес відновлено. Оновлюю сторінку…'; setTimeout(function () { location.reload(); }, 900);
-      } catch (e) { msgB.textContent = 'Не вдалося прочитати код. Перевірте, що вставили його повністю.'; }
+      try { restore(dec(out.value)); } catch (e) { msgB.textContent = 'Не вдалося прочитати код. Перевірте, що вставили його повністю.'; }
     });
+    /* backup as a file on the device */
+    document.getElementById('bk-file').addEventListener('click', function () {
+      var blob = new Blob([JSON.stringify({ app: 'linal-extern', saved: new Date().toISOString(), data: dump() }, null, 1)], { type: 'application/json' });
+      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'linal-progress-' + today() + '.json';
+      document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+      markBk(); msgB.textContent = 'Файл збережено в «Завантаження». Тримайте його в хмарі чи на іншому диску: з нього прогрес відновлюється на будь-якому пристрої.';
+    });
+    var fin = document.getElementById('bk-filein');
+    fin.addEventListener('change', function () {
+      var f = fin.files && fin.files[0]; if (!f) return;
+      if (f.size > 1e6) { msgB.textContent = 'Файл завеликий для файлу прогресу.'; return; }
+      var rdr = new FileReader();
+      rdr.onload = function () { try { var j = JSON.parse(rdr.result); restore(j && j.data ? j.data : j); } catch (e) { msgB.textContent = 'Це не файл прогресу цього сайту.'; } };
+      rdr.readAsText(f); fin.value = '';
+    });
+    /* persistent storage: ask the browser not to evict this site's data */
+    var stEl = document.getElementById('bk-store'), pBtn = document.getElementById('bk-persist');
+    function bkView() {
+      var last = ''; try { last = localStorage.getItem('linal-bk') || ''; } catch (e) {}
+      document.getElementById('bk-last').textContent = last ? 'Остання резервна копія: ' + last + '.' : 'Резервних копій ще не було.';
+    }
+    function storeView() {
+      if (!(navigator.storage && navigator.storage.persisted)) { stEl.textContent = 'Цей браузер не повідомляє про стан сховища. Найнадійніше — час від часу зберігати файл прогресу.'; pBtn.hidden = true; return; }
+      navigator.storage.persisted().then(function (p) {
+        stEl.textContent = p ? '✓ Сховище постійне: браузер не видалить прогрес сам — лише якщо ви вручну очистите дані сайту.' : 'Сховище звичайне: за нестачі місця браузер теоретично може його очистити. Натисніть кнопку, щоб попросити постійне.';
+        pBtn.hidden = p;
+      });
+    }
+    pBtn.addEventListener('click', function () {
+      navigator.storage.persist().then(function (ok) {
+        msgB.textContent = ok ? 'Готово: прогрес на цьому пристрої захищено від автоматичного очищення.' : 'Браузер поки не погодився (часто так буває, доки сайт не встановлено як застосунок або не додано в закладки). Збережіть файл прогресу — це працює завжди.';
+        storeView();
+      });
+    });
+    bkView(); storeView();
+    document.getElementById('bk-export').addEventListener('click', markBk);
     var rs = document.getElementById('bk-reset'), armed = false;
     rs.addEventListener('click', function () {
       if (!armed) { armed = true; rs.textContent = 'Точно скинути? Натисніть ще раз'; msgB.textContent = 'Буде видалено позначки задач, бали контрольних і статистику тренажера.'; setTimeout(function () { armed = false; rs.textContent = 'Скинути прогрес'; }, 4000); return; }
@@ -313,6 +372,15 @@
       msgB.textContent = 'Прогрес скинуто.'; setTimeout(function () { location.reload(); }, 700);
     });
   }
+
+  /* ---------- cheatsheet: print one A4 sheet ---------- */
+  $$('[data-print]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.body.setAttribute('data-only', b.dataset.print);
+      window.print();
+      setTimeout(function () { document.body.removeAttribute('data-only'); }, 500);
+    });
+  });
 
   /* ---------- mode chip in the header ---------- */
   if (tw) {
@@ -400,10 +468,12 @@
 
     /* recommendations */
     var rec = [], tr = load('linal-trainer'), unkC = load('linal-cards-unknown');
-    var NAMES = { det2: 'det 2×2', det3: 'det 3×3', det4: 'det 4×4', inv2: 'обернена 2×2', sle2: 'СЛАР 2×2', sle3: 'СЛАР 3×3', mul: 'добуток матриць', geom: 'образ точки', comp: 'композиція', prop: 'властивості det', param: 'параметр', area: 'площа трикутника', mateq: 'матричне рівняння', eig: 'власні значення', rank: 'ранг', proj: 'проєкція', perm: 'інверсії', cross: 'векторний добуток', vol: 'об\'єм', coord: 'координати', simil: 'матриця в базисі' };
+    var NAMES = { det2: 'det 2×2', det3: 'det 3×3', det4: 'det 4×4', inv2: 'обернена 2×2', sle2: 'СЛАР 2×2', sle3: 'СЛАР 3×3', mul: 'добуток матриць', geom: 'образ точки', comp: 'композиція', prop: 'властивості det', param: 'параметр', area: 'площа трикутника', mateq: 'матричне рівняння', eig: 'власні значення', rank: 'ранг', proj: 'проєкція', dims: 'розміри', vecop: 'дії з векторами', arith: 'матрична арифметика', cramer: 'Крамер', lincomb: 'лінійна комбінація', dep: 'залежність', perm: 'інверсії', cross: 'векторний добуток', vol: 'об\'єм', coord: 'координати', simil: 'матриця в базисі' };
     var weak = Object.keys(tr.t || {}).filter(function (k) { return NAMES[k]; }).map(function (k) { var t = tr.t[k], al = +t.all || 0, ok0 = +t.ok || 0; return { k: k, all: al, acc: al ? ok0 / al : 1 }; })
       .filter(function (x) { return x.all >= 3 && x.acc < .7; }).sort(function (a, b) { return a.acc - b.acc; });
     weak.slice(0, 2).forEach(function (w) { rec.push('Тренажер «' + (NAMES[w.k] || w.k) + '»: лише ' + Math.round(w.acc * 100) + ' % правильних. <a href="trainer.html">Потренуватися</a>'); });
+    var bkd = ''; try { bkd = localStorage.getItem('linal-bk') || ''; } catch (e) {}
+    if (Object.keys(done).length >= 10 && (!bkd || (new Date(today()) - new Date(bkd)) / 864e5 > 14)) rec.push('Збережіть резервну копію прогресу файлом' + (bkd ? ' (остання — ' + bkd + ')' : '') + '. <a href="#backup-h">Зберегти</a>');
     var nUnk = Object.keys(unkC).length;
     if (nUnk) rec.push('Картки «не знаю»: ' + nUnk + '. <a href="trainer.html#cards">Повторити</a>');
     var blocks = $$('[data-meter]').map(function (m) {
