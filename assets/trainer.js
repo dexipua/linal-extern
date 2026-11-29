@@ -4,9 +4,12 @@
   var KEY = 'linal-trainer';
   function load() { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
-  var st = load(); st.t = st.t && typeof st.t === 'object' ? st.t : {}; st.best = Math.max(0, Math.floor(+st.best || 0)); if (st.exam != null) st.exam = Math.max(0, Math.min(10, Math.floor(+st.exam || 0)));
+  function norm(st) { st.t = st.t && typeof st.t === 'object' ? st.t : {}; st.best = Math.max(0, Math.floor(+st.best || 0)); if (st.exam != null) st.exam = Math.max(0, Math.min(10, Math.floor(+st.exam || 0)));
   st.q = st.q && typeof st.q === 'object' ? st.q : {}; Object.keys(st.q).forEach(function (k) { if (/^q[1-6]$/.test(k)) st.q[k] = Math.max(0, Math.min(3, Math.floor(+st.q[k] || 0))); else delete st.q[k]; });
   Object.keys(st.t).forEach(function (k) { var e = st.t[k] || {}; st.t[k] = { ok: Math.max(0, Math.floor(+e.ok || 0)), all: Math.max(0, Math.floor(+e.all || 0)) }; });
+  return st; }
+  var st = norm(load());
+  function fresh() { st = norm(load()); } /* re-read before every change: another window may have saved */
 
   function ri(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
   function nz(a, b) { var v; do { v = ri(a, b); } while (v === 0); return v; }
@@ -356,6 +359,7 @@
     if (exam) { examAnswer(); return; }
     var g = grade(true);
     if (g.bad) { fb.textContent = 'Заповніть усі поля числами: 3, −2, 7/3 або 0,5.'; fb.className = 'fb no'; return; }
+    fresh();
     var t = st.t[curKey] = st.t[curKey] || { ok: 0, all: 0 };
     if (!tried) { t.all++; if (g.ok) t.ok++; }
     if (g.ok) {
@@ -390,6 +394,7 @@
     if (!exam) return;
     clearInterval(exam.iv);
     var res = exam.res, score = res.filter(function (r) { return r.ok; }).length, used = exam.secs - exam.left, N = exam.n, sh = score / N;
+    fresh();
     if (exam.qid) { if (score > (st.q[exam.qid] || 0)) st.q[exam.qid] = score; } else if (N === 10 && score > (st.exam || 0)) st.exam = score;
     save();
     var verdict = sh >= .9 ? 'Відмінно: ви готові.' : sh >= .66 ? 'Добре. Перегляньте помилки нижче.' : sh >= .5 ? 'Непогано, але варто ще потренуватися на темах з помилками.' : 'Поверніться до конспекту й задач цих тем, а потім спробуйте ще раз.';
@@ -507,6 +512,7 @@
   function reveal() { if (S.deck.length) setRevealed(true); }
   function mark(knows) {
     if (!S.deck.length || !fc.classList.contains('flip')) return;
+    unk = lsGet(UKEY, {});
     var id = S.deck.shift(), was = !!unk[id];
     S.log.push({ id: id, k: knows, was: was });
     if (knows) { S.known++; delete unk[id]; } else { S.no.push(id); unk[id] = 1; }
@@ -516,6 +522,7 @@
     var l = S.log.pop(); if (!l) return;
     S.deck.unshift(l.id);
     if (l.k) S.known--; else S.no.splice(S.no.lastIndexOf(l.id), 1);
+    unk = lsGet(UKEY, {});
     if (l.was) unk[l.id] = 1; else delete unk[l.id];
     view(); setRevealed(true);
   }

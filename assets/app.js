@@ -74,6 +74,12 @@
   });
   $$('.n-total').forEach(function (e) { e.textContent = plural(TOTALS[MODE], 'задача', 'задачі', 'задач'); });
   migrateOnce();
+  var CODE_V = 3;
+  window.addEventListener('storage', function (e) { if (e.key === 'linal-v' && +e.newValue > CODE_V) location.reload(); });
+  if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+    var swReloaded = false; /* a new version was activated: reload this window instead of running old code */
+    navigator.serviceWorker.addEventListener('controllerchange', function () { if (!swReloaded) { swReloaded = true; location.reload(); } });
+  }
   try { if (localStorage.getItem(KEY_P) && navigator.storage && navigator.storage.persist && !/Firefox/.test(navigator.userAgent)) navigator.storage.persisted().then(function (p) { if (!p) navigator.storage.persist(); }); } catch (e) {}
   var done = load(KEY_P);
   var doneVis = {}; Object.keys(done).forEach(function (k) { if (visKey(k)) doneVis[k] = 1; });
@@ -91,6 +97,7 @@
       var cb = lab.querySelector('input');
       cb.checked = !!done[num]; p.classList.toggle('done', cb.checked);
       cb.addEventListener('change', function () {
+        done = load(KEY_P); /* fresh copy: another window may have saved since */
         if (cb.checked) done[num] = 1; else delete done[num];
         p.classList.toggle('done', cb.checked); save(KEY_P, done); upd(); filt();
       });
@@ -127,6 +134,12 @@
       if (empty) empty.hidden = shown > 0;
     }
     upd();
+    window.addEventListener('storage', function (e) { /* keep checkboxes in sync with other windows */
+      if (e.key !== KEY_P) return;
+      done = load(KEY_P);
+      ps.forEach(function (p) { var num = p.querySelector('.n').textContent, cb = p.querySelector('.ph input'); cb.checked = !!done[num]; p.classList.toggle('done', cb.checked); });
+      upd(); filt();
+    });
     var bs = $$('.filt:not(.ofilt) button'), bo = $$('.ofilt button');
     bo.forEach(function (b) {
       b.addEventListener('click', function () {
@@ -191,6 +204,7 @@
     inputs.forEach(function (i) {
       if (scores[i.id] != null) i.value = scores[i.id];
       i.addEventListener('input', function () {
+        scores = load(KEY_T);
         if (i.value === '') delete scores[i.id]; else scores[i.id] = +i.value;
         save(KEY_T, scores); total();
       });
@@ -252,14 +266,47 @@
     tw.appendChild(tbtn); paint(); setTop();
   }
 
+  /* ---------- auto-save to a file on disk: survives even when the browser wipes site data ---------- */
+  function dumpAll() {
+    var o = {}; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k.indexOf('linal-') === 0 && k !== 'linal-theme') o[k] = localStorage.getItem(k); } } catch (e) {}
+    return o;
+  }
+  var FS_OK = 'showSaveFilePicker' in window && !!window.indexedDB, fsHandle = null, fsLast = '', fsTimer = null, fsListeners = [];
+  function idb(mode, fn) {
+    return new Promise(function (ok, no) {
+      var r = indexedDB.open('linal-fs', 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore('h'); };
+      r.onerror = function () { no(r.error); };
+      r.onsuccess = function () { var db = r.result, tx = db.transaction('h', mode), q = fn(tx.objectStore('h')); tx.oncomplete = function () { db.close(); ok(q && q.result); }; tx.onerror = function () { db.close(); no(tx.error); }; };
+    });
+  }
+  function fsState(s) { fsListeners.forEach(function (f) { f(s); }); }
+  function fsWrite(force) {
+    if (!fsHandle) return Promise.resolve(false);
+    return fsHandle.queryPermission({ mode: 'readwrite' }).then(function (p) {
+      if (p !== 'granted') { fsState('prompt'); return false; }
+      var d = dumpAll(), key; delete d['linal-bk']; key = JSON.stringify(d);
+      if (!force && key === fsLast) { fsState('ok'); return true; }
+      return fsHandle.createWritable().then(function (w) {
+        return w.write(JSON.stringify({ app: 'linal-extern', saved: new Date().toISOString(), data: dumpAll() }, null, 1)).then(function () { return w.close(); });
+      }).then(function () { fsLast = key; try { localStorage.setItem('linal-bk', today()); } catch (e) {} fsState('ok'); return true; });
+    }).catch(function () { fsState('err'); return false; });
+  }
+  function fsStart() {
+    if (fsTimer) return;
+    fsTimer = setInterval(fsWrite, 15000);
+    document.addEventListener('visibilitychange', function () { if (document.hidden) fsWrite(); });
+    window.addEventListener('pagehide', function () { fsWrite(); });
+  }
+  var fsReady = FS_OK ? idb('readonly', function (s) { return s.get('file'); }).then(function (h) {
+    fsHandle = h || null; if (fsHandle) { fsStart(); fsWrite(); } else fsState('none'); return fsHandle;
+  }).catch(function () { fsState('none'); return null; }) : Promise.resolve(null);
+
   /* ---------- progress backup (home) ---------- */
   var bk = document.getElementById('backup');
   if (bk) {
     var out = document.getElementById('bk-code'), msgB = document.getElementById('bk-msg');
-    function dump() {
-      var o = {}; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k.indexOf('linal-') === 0 && k !== 'linal-theme') o[k] = localStorage.getItem(k); } } catch (e) {}
-      return o;
-    }
+    function dump() { return dumpAll(); }
     /* Only known keys with the expected shape are accepted, so a code pasted from someone else
        cannot smuggle markup or scripts into the pages that later display these values. */
     function sanitizeBackup(o) {
@@ -364,6 +411,36 @@
       });
     });
     bkView(); storeView();
+    /* auto-save file UI */
+    var fsBox = document.getElementById('fs-box');
+    if (fsBox && FS_OK) {
+      fsBox.hidden = false;
+      var fsSt = document.getElementById('fs-state'), fsPick = document.getElementById('fs-pick'), fsRes = document.getElementById('fs-resume'), fsOff = document.getElementById('fs-off'), fsRest = document.getElementById('fs-restore');
+      var empty = !localStorage.getItem(KEY_P);
+      fsListeners.push(function (s) {
+        fsPick.hidden = s !== 'none'; fsOff.hidden = s === 'none'; fsRes.hidden = s !== 'prompt' && s !== 'err';
+        fsRest.hidden = !(fsHandle && empty);
+        fsSt.textContent = s === 'ok' ? '✓ Автозбереження увімкнено: кожні 15 секунд і при закритті вікна прогрес записується у файл «' + fsHandle.name + '» на вашому диску.' :
+          s === 'prompt' ? 'Автозбереження на паузі: браузер просить знову дозволити запис у файл «' + fsHandle.name + '». Натисніть «Продовжити автозбереження».' :
+          s === 'err' ? 'Не вдалося записати файл (його перемістили чи видалили?). Оберіть файл заново.' :
+          'Вимкнено. Оберіть файл — і прогрес сам зберігатиметься на диск, навіть якщо браузер очистить дані сайту.';
+      });
+      fsPick.addEventListener('click', function () {
+        window.showSaveFilePicker({ suggestedName: 'linal-progress.json', types: [{ description: 'Прогрес «Лінал»', accept: { 'application/json': ['.json'] } }] }).then(function (h) {
+          fsHandle = h; return idb('readwrite', function (s) { return s.put(h, 'file'); });
+        }).then(function () { fsStart(); return fsWrite(true); }).catch(function (e) { if (e && e.name !== 'AbortError') msgB.textContent = 'Не вдалося обрати файл.'; });
+      });
+      fsRes.addEventListener('click', function () {
+        fsHandle.requestPermission({ mode: 'readwrite' }).then(function (p) { if (p === 'granted') fsWrite(true); else fsState('prompt'); }).catch(function () { fsState('err'); });
+      });
+      fsOff.addEventListener('click', function () { idb('readwrite', function (s) { return s.delete('file'); }).then(function () { fsHandle = null; fsState('none'); }); });
+      fsRest.addEventListener('click', function () {
+        fsHandle.requestPermission({ mode: 'read' }).then(function (p) { if (p !== 'granted') throw new Error('denied'); return fsHandle.getFile(); })
+          .then(function (f) { return f.text(); }).then(function (t) { var j = JSON.parse(t); restore(j && j.data ? j.data : j); })
+          .catch(function () { msgB.textContent = 'Не вдалося прочитати файл автозбереження. Спробуйте «Відновити з файлу» і виберіть його вручну.'; });
+      });
+      fsReady.then(function () { fsState(fsHandle ? 'ok' : 'none'); if (fsHandle) fsWrite(); });
+    }
     document.getElementById('bk-export').addEventListener('click', markBk);
     var rs = document.getElementById('bk-reset'), armed = false;
     rs.addEventListener('click', function () {
@@ -435,7 +512,7 @@
   $$('[data-read]').forEach(function (cb) {
     var b = cb.dataset.read; cb.checked = !!READ[b];
     function sync() { $$('.toc a[href="#' + b + '"], .mtoc a[href="#' + b + '"]').forEach(function (a) { a.classList.toggle('rd', cb.checked); }); }
-    cb.addEventListener('change', function () { if (cb.checked) READ[b] = 1; else delete READ[b]; save('linal-read', READ); sync(); markActive(); });
+    cb.addEventListener('change', function () { READ = load('linal-read'); if (cb.checked) READ[b] = 1; else delete READ[b]; save('linal-read', READ); sync(); markActive(); });
     sync();
   });
 

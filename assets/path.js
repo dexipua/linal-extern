@@ -152,7 +152,7 @@
       });
       li.appendChild(ul);
       var lab = el('label', 'chkl pman'), cb = el('input'); cb.type = 'checkbox'; cb.checked = !!man[s.id];
-      cb.addEventListener('change', function () { if (cb.checked) man[s.id] = 1; else delete man[s.id]; sv('linal-path', man); location.reload(); });
+      cb.addEventListener('change', function () { man = ld('linal-path'); if (cb.checked) man[s.id] = 1; else delete man[s.id]; sv('linal-path', man); location.reload(); });
       lab.appendChild(cb); lab.appendChild(document.createTextNode(' позначити крок пройденим вручну')); li.appendChild(lab);
       ol.appendChild(li);
     });
@@ -173,6 +173,7 @@
     inp.setAttribute('aria-label', f[1] + ', максимум ' + f[2]);
     if (G[f[0]] != null && isFinite(+G[f[0]])) inp.value = String(Math.min(f[2], Math.max(0, +G[f[0]])));
     inp.addEventListener('input', function () {
+      G = ld('linal-grades');
       var v = inp.value === '' ? null : Math.min(f[2], Math.max(0, +inp.value));
       if (v === null || !isFinite(v)) delete G[f[0]]; else G[f[0]] = v;
       sv('linal-grades', G); calc();
