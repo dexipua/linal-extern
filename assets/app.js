@@ -174,13 +174,13 @@
   $$('.test').forEach(function (t) {
     var out = t.querySelector('.timer output'), go = t.querySelector('[data-act="go"]'),
       rs = t.querySelector('[data-act="reset"]'), rev = t.querySelector('[data-act="reveal"]');
-    var left = 3600, iv = null;
+    var FULL = +t.dataset.sec || 3600, MAXP = +t.dataset.max || 20, MUL = +t.dataset.mul || 0, left = FULL, iv = null;
     function show() {
       var m = Math.floor(left / 60), s = left % 60;
       out.textContent = (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
       out.classList.toggle('low', left <= 600);
     }
-    function stop() { clearInterval(iv); iv = null; go.textContent = left === 3600 ? 'Старт' : 'Продовжити'; }
+    function stop() { clearInterval(iv); iv = null; go.textContent = left === FULL ? 'Старт' : 'Продовжити'; }
     go.addEventListener('click', function () {
       if (iv) { stop(); return; }
       go.textContent = 'Пауза';
@@ -189,7 +189,7 @@
         if (left <= 0) { stop(); go.textContent = 'Час вийшов'; t.classList.remove('locked'); }
       }, 1000);
     });
-    rs.addEventListener('click', function () { stop(); left = 3600; show(); go.textContent = 'Старт'; });
+    rs.addEventListener('click', function () { stop(); left = FULL; show(); go.textContent = 'Старт'; });
     rev.addEventListener('click', function () {
       t.classList.toggle('locked');
       rev.textContent = t.classList.contains('locked') ? 'Показати відповіді' : 'Сховати відповіді';
@@ -199,7 +199,8 @@
     var inputs = $$('input[data-max]', t), sum = t.querySelector('.score b');
     function total() {
       var s = 0; inputs.forEach(function (i) { s += Math.min(+i.dataset.max, Math.max(0, +i.value || 0)); });
-      sum.textContent = s + ' / 20';
+      s = Math.round(s * 10) / 10;
+      sum.textContent = s + ' / ' + MAXP + (MUL ? ' → оцінка ' + Math.round(s * MUL) + ' / ' + MAXP * MUL : '');
     }
     inputs.forEach(function (i) {
       if (scores[i.id] != null) i.value = scores[i.id];
@@ -322,7 +323,7 @@
       if (typeof o['linal-cards-unknown'] === 'string') { var a3 = flags(o['linal-cards-unknown'], /^\d{1,3}$/); if (a3) out['linal-cards-unknown'] = a3; }
       if (typeof o['linal-tests'] === 'string') {
         try { var t = JSON.parse(o['linal-tests']), rt = {};
-          Object.keys(t || {}).forEach(function (k) { var v = int(t[k], 5); if (/^s[1-4]_[1-5]$/.test(k) && v !== null) rt[k] = v; });
+          Object.keys(t || {}).forEach(function (k) { var v = int(t[k], 5); if (/^s[1-4]_[1-5]$/.test(k) && v !== null) rt[k] = v; var h = Math.round(Number(t[k]) * 2) / 2; if (/^e[0-3]_\d{1,2}_[1-9]$/.test(k) && isFinite(h) && h >= 0 && h <= 3) rt[k] = h; });
           out['linal-tests'] = JSON.stringify(rt); } catch (e) {}
       }
       if (typeof o['linal-trainer'] === 'string') {

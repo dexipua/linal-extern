@@ -130,7 +130,7 @@
       return { q: 'Знайдіть власні значення матриці ' + M(A) + ' (у порядку зростання).', ans: [[new F(lo), new F(hi)]], labels: ['λ₁', 'λ₂'],
         sol: 'tr A = ' + tr + ', det A = ' + det + '. Характеристичне рівняння λ² − (' + tr + ')λ + (' + det + ') = 0 ⇒ λ = <b>' + lo + '</b> і <b>' + hi + '</b>. Перевірка: λ₁ + λ₂ = ' + (lo + hi) + ' = tr A, λ₁·λ₂ = ' + (lo * hi) + ' = det A.' };
     } },
-    rank: { name: 'ранг', deep: true, make: function () {
+    rank: { name: 'ранг', make: function () {
       var A, res;
       do { var r = ri(1, 3), B = mat(3, r, -2, 2), C = mat(r, 4, -2, 2); A = F.matmul(B, C).map(function (rw) { return rw.map(function (x) { return x.n; }); }); res = F.rref(A, 4); } while (res.rank === 0);
       return { q: 'Знайдіть ранг матриці ' + M(A) + '.', ans: [[new F(res.rank)]],

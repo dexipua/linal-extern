@@ -487,3 +487,17 @@ html[data-mode="normal"] .mmap tr>*:nth-child(2),html[data-mode="super"] .mmap t
 #backup h3{font-size:1rem;margin:14px 0 4px}
 .sheet + .sheet{margin-top:18px}
 @media print{.sheet + .sheet{break-before:page;margin-top:0}body[data-only="s1"] .sheet:not(.s1),body[data-only="s2"] .sheet:not(.s2),body[data-only="s3"] .sheet:not(.s3){display:none}}
+
+/* ===================== extern exams ===================== */
+details.exw{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);margin:10px 0}
+details.exw>summary{cursor:pointer;padding:12px 16px;list-style:none;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+details.exw>summary::-webkit-details-marker{display:none}
+details.exw>summary::before{content:"▸";color:var(--acc2)}
+details.exw[open]>summary::before{content:"▾"}
+details.exw>.test{margin:0;border:0;border-top:1px solid var(--line);border-radius:0 0 var(--r) var(--r)}
+.exbest{font-weight:700;font-size:.9rem}.exbest.good{color:var(--okfg)}.exbest.mid{color:var(--hi)}.exbest.low{color:var(--l3)}
+.exsum .exrows{display:grid;gap:6px}
+.exsum .exrows div{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+.exsum .exrows a{margin-left:auto;font-size:.9rem}
+.eqd{margin:10px 0;overflow-x:auto}
+.test .p ol{margin:6px 0;padding-left:1.4em}

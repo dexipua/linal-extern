@@ -57,7 +57,9 @@
       { t: 'test', n: 3, need: 12, label: 'Пробна контрольна 3: 12+ з 20', href: 'tests.html#k3' }] },
     { st: 'course', id: 'fin', tag: 'Фініш курсу', title: 'Повний прогін перед заліком', note: 'Перед тестом: картки «не знаю», аркуші А4, один міні-тест на всі теми.', tasks: [
       { t: 'exam', need: 8, label: 'Міні-тест на всі теми: 8+ з 10', href: 'trainer.html' },
-      { t: 'share', need: 0.8, label: 'Розв\'язати 80 % задач блоків 1–4', href: 'problems.html' }] },
+      { t: 'share', need: 0.8, label: 'Розв\'язати 80 % задач блоків 1–4', href: 'problems.html' },
+      { t: 'ext', lv: 1, need: 14, label: 'Екстерн-тест рівня 1: 14+ з 22', href: 'exams.html#lv1' },
+      { t: 'ext', lv: 2, need: 16, label: 'Екстерн-тест рівня 2: 16+ з 22 (80+ / 110)', href: 'exams.html#lv2' }] },
     { st: 'super', id: 'x1', tag: 'Блок 5', title: 'Інструменти глибше', note: 'Підстановки, спеціальні визначники, геометрія через det, векторний і мішаний добутки, групи.', tasks: [
       { t: 'read', b: 'b5', label: 'Прочитати блок 5', href: 'material.html#b5' },
       { t: 'probs', ids: range(5, 22), need: 14, label: 'Задачі блоку 5', href: 'problems.html#b5' },
@@ -87,6 +89,10 @@
     if (t.t === 'quiz') return [Math.min(Math.max(0, Math.floor(+trQ[t.q] || 0)), 2), 2];
     if (t.t === 'test') return [Math.min(testSum(t.n), t.need), t.need];
     if (t.t === 'exam') return [Math.min(Math.max(0, Math.floor(+tr.exam || 0)), t.need), t.need];
+    if (t.t === 'ext') {
+      var best = 0; Object.keys(tests).forEach(function (k) { var m = /^e(\d)_(\d+)_\d$/.exec(k); if (!m || +m[1] !== t.lv) return; var sum = 0; for (var i = 1; i <= 9; i++) sum += Math.max(0, Math.min(3, +tests['e' + m[1] + '_' + m[2] + '_' + i] || 0)); if (sum > best) best = sum; });
+      return [Math.min(Math.round(best * 2) / 2, t.need), t.need];
+    }
     if (t.t === 'share') { var nd = Math.ceil(t.need * syllabus.length); return [Math.min(cnt(syllabus), nd), nd]; }
     return [0, 1];
   }

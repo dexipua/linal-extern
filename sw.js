@@ -1,7 +1,7 @@
 /* Offline support: pages are network-first (so updates show up), assets are cache-first with background refresh. */
-var CACHE = 'linal-v24';
-var PAGES = ['./', 'index.html', 'material.html', 'problems.html', 'trainer.html', 'lab.html', 'tests.html', 'cheatsheet.html', 'path.html'];
-var ASSETS = ['style.css', 'app.js', 'search.js', 'frac.js', 'trainer.js', 'cards.js', 'lab.js', 'path.js'].map(function (f) { return 'assets/' + f + '?v=24'; })
+var CACHE = 'linal-v25';
+var PAGES = ['./', 'index.html', 'material.html', 'problems.html', 'trainer.html', 'lab.html', 'tests.html', 'cheatsheet.html', 'path.html', 'exams.html'];
+var ASSETS = ['style.css', 'app.js', 'search.js', 'frac.js', 'trainer.js', 'cards.js', 'lab.js', 'path.js', 'exams.js'].map(function (f) { return 'assets/' + f + '?v=25'; })
   .concat(['assets/icons/icon-192.png', 'assets/icons/icon-512.png', 'manifest.webmanifest']);
 
 self.addEventListener('install', function (e) {
