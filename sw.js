@@ -1,7 +1,7 @@
 /* Offline support: pages are network-first (so updates show up), assets are cache-first with background refresh. */
-var CACHE = 'linal-v25';
+var CACHE = 'linal-v26';
 var PAGES = ['./', 'index.html', 'material.html', 'problems.html', 'trainer.html', 'lab.html', 'tests.html', 'cheatsheet.html', 'path.html', 'exams.html'];
-var ASSETS = ['style.css', 'app.js', 'search.js', 'frac.js', 'trainer.js', 'cards.js', 'lab.js', 'path.js', 'exams.js'].map(function (f) { return 'assets/' + f + '?v=25'; })
+var ASSETS = ['style.css', 'app.js', 'search.js', 'frac.js', 'trainer.js', 'cards.js', 'lab.js', 'path.js', 'exams.js'].map(function (f) { return 'assets/' + f + '?v=26'; })
   .concat(['assets/icons/icon-192.png', 'assets/icons/icon-512.png', 'manifest.webmanifest']);
 
 self.addEventListener('install', function (e) {
@@ -17,7 +17,8 @@ self.addEventListener('fetch', function (e) {
   var url = new URL(req.url);
   var isPage = req.mode === 'navigate' || (url.origin === location.origin && /\.html$|\/$/.test(url.pathname));
   if (isPage) {
-    e.respondWith(fetch(req).then(function (res) {
+    /* always revalidate pages: the HTTP cache could otherwise hand back a page that loads outdated scripts */
+    e.respondWith(fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then(function (res) {
       var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put(req, copy); }); return res;
     }).catch(function () {
       return caches.match(req, { ignoreSearch: true }).then(function (r) { return r || caches.match('index.html'); });

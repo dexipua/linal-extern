@@ -501,3 +501,5 @@ details.exw>.test{margin:0;border:0;border-top:1px solid var(--line);border-radi
 .exsum .exrows a{margin-left:auto;font-size:.9rem}
 .eqd{margin:10px 0;overflow-x:auto}
 .test .p ol{margin:6px 0;padding-left:1.4em}
+
+.fstoast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;display:flex;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--acc);border-radius:12px;padding:8px 12px;box-shadow:0 6px 24px rgba(0,0,0,.25);font-size:.92rem;max-width:calc(100vw - 32px)}

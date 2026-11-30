@@ -45,11 +45,15 @@
   function migrateTests(t, from) { if (from < 3) Object.keys(t).forEach(function (k) { if (/^s[1-3]_/.test(k)) delete t[k]; }); return t; } /* tests 1–3 were rewritten */
   function migrateOnce() {
     try {
-      var from = +localStorage.getItem('linal-v') || 1; if (from >= 3) return;
+      /* 'linal-fmt' is invisible to old cached code, so an outdated page can never trick us into migrating twice */
+      if (localStorage.getItem('linal-fmt') === '3') { if (localStorage.getItem('linal-v') !== '3') localStorage.setItem('linal-v', '3'); return; }
+      var from = +localStorage.getItem('linal-v') || 1;
+      if (from >= 3) { localStorage.setItem('linal-fmt', '3'); return; }
+      if (localStorage.getItem(KEY_P) || localStorage.getItem(KEY_T)) localStorage.setItem('linal-snap', JSON.stringify({ at: new Date().toISOString(), from: from, data: dumpAll() })); /* undo point */
       if (localStorage.getItem(KEY_P)) save(KEY_P, migrateDone(load(KEY_P), from));
       if (localStorage.getItem('linal-read')) save('linal-read', migrateRead(load('linal-read'), from));
       if (localStorage.getItem(KEY_T)) save(KEY_T, migrateTests(load(KEY_T), from));
-      localStorage.setItem('linal-v', '3');
+      localStorage.setItem('linal-v', '3'); localStorage.setItem('linal-fmt', '3');
     } catch (e) {}
   }
 
@@ -281,7 +285,17 @@
       r.onsuccess = function () { var db = r.result, tx = db.transaction('h', mode), q = fn(tx.objectStore('h')); tx.oncomplete = function () { db.close(); ok(q && q.result); }; tx.onerror = function () { db.close(); no(tx.error); }; };
     });
   }
-  function fsState(s) { fsListeners.forEach(function (f) { f(s); }); }
+  var fsToast = null;
+  function fsState(s) {
+    fsListeners.forEach(function (f) { f(s); });
+    if (s === 'prompt' && !document.getElementById('fs-box') && !fsToast) {
+      fsToast = document.createElement('div'); fsToast.className = 'fstoast'; fsToast.setAttribute('role', 'status');
+      fsToast.innerHTML = '<span>Автозбереження у файл на паузі.</span>';
+      var bt = document.createElement('button'); bt.type = 'button'; bt.className = 'btn sm'; bt.textContent = 'Продовжити';
+      bt.addEventListener('click', function () { fsHandle.requestPermission({ mode: 'readwrite' }).then(function (p) { if (p === 'granted') { fsToast.remove(); fsToast = null; fsWrite(true); } }); });
+      fsToast.appendChild(bt); document.body.appendChild(fsToast);
+    }
+  }
   function fsWrite(force) {
     if (!fsHandle) return Promise.resolve(false);
     return fsHandle.queryPermission({ mode: 'readwrite' }).then(function (p) {
@@ -348,6 +362,7 @@
           Object.keys(g0).forEach(function (k) { var mx = { h: 5, q: 3, t: 20 }[k.charAt(0)], v = Math.round(Number(g0[k]) * 2) / 2; if (/^([hq][1-6]|t[1-3])$/.test(k) && isFinite(v) && v >= 0 && v <= mx) rg[k] = v; });
           out['linal-grades'] = JSON.stringify(rg); } catch (e) {}
       }
+      if (o['linal-fmt'] === '3') { /* migrated format marker travels with the backup */ }
       if (typeof o['linal-bk'] === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o['linal-bk'])) out['linal-bk'] = o['linal-bk'];
       if (!Object.keys(out).length) return null;
       var from = Math.max(1, Math.min(3, Math.floor(+o['linal-v'] || 1)));
@@ -412,6 +427,12 @@
       });
     });
     bkView(); storeView();
+    var snapRaw = null; try { snapRaw = JSON.parse(localStorage.getItem('linal-snap') || 'null'); } catch (e) {}
+    var snapBtn = document.getElementById('bk-snap');
+    if (snapBtn && snapRaw && snapRaw.data) {
+      snapBtn.hidden = false; snapBtn.textContent = 'Повернути дані до оновлення від ' + String(snapRaw.at || '').slice(0, 10);
+      snapBtn.addEventListener('click', function () { var d = snapRaw.data; d['linal-v'] = String(snapRaw.from || 1); try { localStorage.removeItem('linal-fmt'); } catch (e) {} restore(d); });
+    }
     /* auto-save file UI */
     var fsBox = document.getElementById('fs-box');
     if (fsBox && FS_OK) {
