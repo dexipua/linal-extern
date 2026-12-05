@@ -337,7 +337,7 @@
       if (typeof o['linal-cards-unknown'] === 'string') { var a3 = flags(o['linal-cards-unknown'], /^\d{1,3}$/); if (a3) out['linal-cards-unknown'] = a3; }
       if (typeof o['linal-tests'] === 'string') {
         try { var t = JSON.parse(o['linal-tests']), rt = {};
-          Object.keys(t || {}).forEach(function (k) { var v = int(t[k], 5); if (/^s[1-4]_[1-5]$/.test(k) && v !== null) rt[k] = v; var h = Math.round(Number(t[k]) * 2) / 2; if (/^e[0-3]_\d{1,2}_[1-9]$/.test(k) && isFinite(h) && h >= 0 && h <= 3) rt[k] = h; });
+          Object.keys(t || {}).forEach(function (k) { var v = int(t[k], 5); if (/^s[1-4]_[1-5]$/.test(k) && v !== null) rt[k] = v; var h = Math.round(Number(t[k]) * 2) / 2; if (/^e[0-4]_\d{1,2}_[1-9]$/.test(k) && isFinite(h) && h >= 0 && h <= 3) rt[k] = h; });
           out['linal-tests'] = JSON.stringify(rt); } catch (e) {}
       }
       if (typeof o['linal-trainer'] === 'string') {
