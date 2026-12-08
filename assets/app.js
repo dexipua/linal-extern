@@ -65,10 +65,10 @@
   if (!DEEP) $$('[data-d]').forEach(function (e) { if (e.parentNode) e.parentNode.removeChild(e); });
   /* outside «Супер»/«Поглиблений», the extras do not exist either (honest counts on every page) */
   if (NORMAL) $$('[data-x]').forEach(function (e) { if (e.parentNode) e.parentNode.removeChild(e); });
-  var EXTRA_P = ['1.28',  '2.19',  '2.26',  '2.39',  '2.50',  '3.9',  '3.10',  '3.20',  '3.21',  '4.20'];
+  var EXTRA_P = ['1.28',  '2.19',  '2.26',  '2.39',  '2.50',  '3.10',  '3.20',  '3.21',  '4.20'];
   /* blocks 1–4 = syllabus, 5 = «Супер», 6–8 = «Поглиблений» */
   function visKey(k) { var b = +k.split('.')[0]; return NORMAL ? b <= 4 && EXTRA_P.indexOf(k) < 0 : b <= (DEEP ? 8 : 5); }
-  var TOTALS = { normal: 130, super: 162, deep: 222 };
+  var TOTALS = { normal: 131, super: 162, deep: 222 };
   function plural(n, one, few, many) { var d = n % 10, h = n % 100; return n + ' ' + (d === 1 && h !== 11 ? one : d >= 2 && d <= 4 && (h < 12 || h > 14) ? few : many); }
   window.LINAL_MODE = MODE;
   function setMode(m) { try { localStorage.setItem('linal-mode', m); } catch (e) {} location.reload(); }
@@ -173,6 +173,35 @@
     });
   }
 
+  /* ---------- extern placement (course announcement and syllabus draft 2026/27) ---------- */
+  function placement(t1, t2, t3) {
+    var s = Math.round((t1 + t2 + t3) * 10) / 10, miss = [];
+    if (t1 < 6) miss.push('Тема 1: ' + t1 + ' &lt; 6'); if (t2 < 3.5) miss.push('Тема 2: ' + t2 + ' &lt; 3,5'); if (t3 < 3.5) miss.push('Тема 3: ' + t3 + ' &lt; 3,5');
+    if (s >= 15 && !miss.length) return { k: 'waiver', s: s, t: '✓ Course Waiver — курс зараховано' };
+    if (s >= 9) return { k: 'partial', s: s, t: 'Partial Track' + (s >= 15 ? ' (до зарахування бракує мінімуму: ' + miss.join(', ') + ')' : ' · до зарахування ще ' + Math.round((15 - s) * 10) / 10 + ' б.' + (miss.length ? ' і мінімум у темі (' + miss.join(', ') + ')' : '')) };
+    return { k: 'full', s: s, t: 'Full Track · до Partial ще ' + Math.round((9 - s) * 10) / 10 + ' б.' };
+  }
+  window.LINAL_PLACEMENT = placement;
+  var ec = document.getElementById('ext-calc');
+  if (ec) {
+    var eIn = $$('[data-ext]', ec), eRes = document.getElementById('ext-res');
+    var calcExt = function () {
+      if (eIn.every(function (i) { return i.value === ''; })) { eRes.textContent = 'Введіть бали за темами, щоб побачити результат.'; eRes.className = 'extres'; return; }
+      var v = eIn.map(function (i, n) { return Math.min([10, 6, 6][n], Math.max(0, +i.value || 0)); }), p = placement(v[0], v[1], v[2]);
+      eRes.innerHTML = '<b>' + p.s + ' / 22 → ' + Math.round(p.s * 5) + ' / 110.</b> ' + p.t; eRes.className = 'extres ' + p.k;
+    };
+    eIn.forEach(function (i) { i.addEventListener('input', calcExt); });
+  }
+  /* countdown to the extern test and its registration deadline */
+  $$('[data-countdown]').forEach(function (el) {
+    var now = new Date(), exam = new Date('2026-12-18T10:00:00+02:00'), reg = new Date('2026-12-14T12:00:00+02:00');
+    if (now > new Date('2026-12-18T15:00:00+02:00')) { el.hidden = true; return; }
+    var days = Math.ceil((exam - now) / 864e5), regLeft = reg - now;
+    el.innerHTML = '<b>Екстерн-тест 18 грудня</b> · ' + (days > 0 ? 'залишилось ' + days + ' ' + (days === 1 ? 'день' : days < 5 ? 'дні' : 'днів') : 'сьогодні') +
+      '. Три сесії по 80 хв: 10:00, 11:30, 13:30. Можна один аркуш А4 з формулами (<a href="cheatsheet.html#s0">готовий тут</a>).<br>' +
+      (regLeft > 0 ? '<b>Реєстрація до понеділка 14.12, 12:00</b> — за формою з оголошення курсу (Moodle / канал). Без реєстрації тест написати не можна.' : 'Реєстрацію закрито 14.12 о 12:00.');
+  });
+
   /* ---------- tests ---------- */
   var scores = load(KEY_T);
   $$('.test').forEach(function (t) {
@@ -200,11 +229,17 @@
     });
     show();
 
-    var inputs = $$('input[data-max]', t), sum = t.querySelector('.score b');
+    var inputs = $$('input[data-max]', t), sum = t.querySelector('.score b'), TOPS = (t.dataset.topics || '').split(',').filter(Boolean), vEl = null;
+    if (TOPS.length) { vEl = document.createElement('span'); vEl.className = 'exverdict'; t.querySelector('.score').appendChild(vEl); }
     function total() {
       var s = 0; inputs.forEach(function (i) { s += Math.min(+i.dataset.max, Math.max(0, +i.value || 0)); });
       s = Math.round(s * 10) / 10;
       sum.textContent = s + ' / ' + MAXP + (MUL ? ' → оцінка ' + Math.round(s * MUL) + ' / ' + MAXP * MUL : '');
+      if (TOPS.length) {
+        var tt = [0, 0, 0]; inputs.forEach(function (i, n) { tt[+TOPS[n] - 1] += Math.min(+i.dataset.max, Math.max(0, +i.value || 0)); });
+        var p = placement(tt[0], tt[1], tt[2]);
+        vEl.innerHTML = 'Т1 ' + tt[0] + '/10 · Т2 ' + tt[1] + '/6 · Т3 ' + tt[2] + '/6 — ' + p.t; vEl.className = 'exverdict ' + p.k;
+      }
     }
     inputs.forEach(function (i) {
       if (scores[i.id] != null) i.value = scores[i.id];
@@ -359,7 +394,8 @@
       if (typeof o['linal-path'] === 'string') { var a4 = flags(o['linal-path'], /^[a-z0-9]{1,4}$/); if (a4) out['linal-path'] = a4; }
       if (typeof o['linal-grades'] === 'string') {
         try { var g0 = JSON.parse(o['linal-grades']) || {}, rg = {};
-          Object.keys(g0).forEach(function (k) { var mx = { h: 5, q: 3, t: 20 }[k.charAt(0)], v = Math.round(Number(g0[k]) * 2) / 2; if (/^([hq][1-6]|t[1-3])$/.test(k) && isFinite(v) && v >= 0 && v <= mx) rg[k] = v; });
+          Object.keys(g0).forEach(function (k) { var mx = k.charAt(0) === 'q' ? 5 : k === 't3' ? 30 : 25, v = Math.round(Number(g0[k]) * 2) / 2; if (/^(q([1-9]|1[0-2])|t[1-3])$/.test(k) && isFinite(v) && v >= 0 && v <= mx) rg[k] = v; });
+          if (g0.tr === 'f' || g0.tr === 'p') rg.tr = g0.tr;
           out['linal-grades'] = JSON.stringify(rg); } catch (e) {}
       }
       if (o['linal-fmt'] === '3') { /* migrated format marker travels with the backup */ }
@@ -553,6 +589,7 @@
     var totalP = 0; $$('[data-meter]').forEach(function (m) { totalP += +m.dataset.total; });
     function examView() {
       var v = ''; try { v = localStorage.getItem('linal-exam') || ''; } catch (e) {}
+      if (!v && new Date() < new Date('2026-12-19')) v = '2026-12-18'; /* the extern test, until you set your own date */
       exIn.value = v;
       if (!v) { ex.innerHTML = '<span class="mut">Вкажіть дату тесту чи екзамену, і тут з\'явиться відлік та денна норма.</span>'; return; }
       var ms = new Date(v + 'T00:00:00') - new Date(today() + 'T00:00:00'), n = Math.round(ms / 864e5);

@@ -55,11 +55,11 @@
       { t: 'quiz', q: 'q6', label: 'Квіз 6: щонайменше 2 з 3', href: 'trainer.html#quizzes' }] },
     { st: 'course', id: 't3', tag: 'Тест 3', title: 'Пробна контрольна 3 (тема 3)', test: true, note: 'З аркушем А4 №3. Кожну відповідь «залежні» підкріплюйте явною рівністю з коефіцієнтами.', tasks: [
       { t: 'test', n: 3, need: 12, label: 'Пробна контрольна 3: 12+ з 20', href: 'tests.html#k3' }] },
-    { st: 'course', id: 'fin', tag: 'Фініш курсу', title: 'Повний прогін перед заліком', note: 'Перед тестом: картки «не знаю», аркуші А4, один міні-тест на всі теми.', tasks: [
+    { st: 'course', id: 'fin', tag: 'Екстерн 18.12', title: 'Повний прогін перед екстерном', note: 'Перед тестом: картки «не знаю», аркуші А4, один міні-тест на всі теми.', tasks: [
       { t: 'exam', need: 8, label: 'Міні-тест на всі теми: 8+ з 10', href: 'trainer.html' },
       { t: 'share', need: 0.8, label: 'Розв\'язати 80 % задач блоків 1–4', href: 'problems.html' },
       { t: 'ext', lv: 1, need: 14, label: 'Екстерн-тест рівня 1: 14+ з 22', href: 'exams.html#lv1' },
-      { t: 'ext', lv: 2, need: 16, label: 'Екстерн-тест рівня 2: 16+ з 22 (80+ / 110)', href: 'exams.html#lv2' }] },
+      { t: 'extw', need: 3, label: '3 варіанти екстерну на рівні зарахування (15+, Т1 ≥ 6, Т2 і Т3 ≥ 3,5)', href: 'exams.html#lv2' }] },
     { st: 'super', id: 'x1', tag: 'Блок 5', title: 'Інструменти глибше', note: 'Підстановки, спеціальні визначники, геометрія через det, векторний і мішаний добутки, групи.', tasks: [
       { t: 'read', b: 'b5', label: 'Прочитати блок 5', href: 'material.html#b5' },
       { t: 'probs', ids: range(5, 22), need: 14, label: 'Задачі блоку 5', href: 'problems.html#b5' },
@@ -92,6 +92,12 @@
     if (t.t === 'ext') {
       var best = 0; Object.keys(tests).forEach(function (k) { var m = /^e(\d)_(\d+)_\d$/.exec(k); if (!m || +m[1] !== t.lv) return; var sum = 0; for (var i = 1; i <= 9; i++) sum += Math.max(0, Math.min(3, +tests['e' + m[1] + '_' + m[2] + '_' + i] || 0)); if (sum > best) best = sum; });
       return [Math.min(Math.round(best * 2) / 2, t.need), t.need];
+    }
+    if (t.t === 'extw') {
+      var ids = {}, n = 0, TP = [1, 1, 1, 1, 1, 2, 3, 2, 3];
+      Object.keys(tests).forEach(function (k) { var m = /^(e\d_\d+)_\d$/.exec(k); if (m) ids[m[1]] = 1; });
+      Object.keys(ids).forEach(function (id) { var tt = [0, 0, 0]; for (var i = 1; i <= 9; i++) tt[TP[i - 1] - 1] += Math.max(0, Math.min(3, +tests[id + '_' + i] || 0)); if (tt[0] + tt[1] + tt[2] >= 15 && tt[0] >= 6 && tt[1] >= 3.5 && tt[2] >= 3.5) n++; });
+      return [Math.min(n, t.need), t.need];
     }
     if (t.t === 'share') { var nd = Math.ceil(t.need * syllabus.length); return [Math.min(cnt(syllabus), nd), nd]; }
     return [0, 1];
@@ -165,40 +171,55 @@
     sec.appendChild(ol); root.appendChild(sec);
   });
 
-  /* course score calculator (MATH112 grading policy) */
+  /* course score calculator: syllabus draft 2026/27 (Full: best 10 of 12 quizzes ×3; Partial: best 6 of 8 ×5; tests 25 + 25 + 30) */
   var gc = document.getElementById('grade');
   if (!gc) return;
-  var G = ld('linal-grades'), FIELDS = [];
-  for (var i = 1; i <= 6; i++) FIELDS.push(['h' + i, 'ДЗ ' + i, 5]);
-  for (i = 1; i <= 6; i++) FIELDS.push(['q' + i, 'Квіз ' + i, 3]);
-  for (i = 1; i <= 3; i++) FIELDS.push(['t' + i, 'Тест ' + i, 20]);
-  var grid = el('div', 'ggrid');
-  FIELDS.forEach(function (f) {
-    var l = el('label', 'gf'); l.appendChild(el('span', null, f[1]));
-    var inp = el('input'); inp.type = 'number'; inp.min = '0'; inp.max = String(f[2]); inp.step = '0.5'; inp.inputMode = 'decimal'; inp.placeholder = '—';
-    inp.setAttribute('aria-label', f[1] + ', максимум ' + f[2]);
-    if (G[f[0]] != null && isFinite(+G[f[0]])) inp.value = String(Math.min(f[2], Math.max(0, +G[f[0]])));
-    inp.addEventListener('input', function () {
-      G = ld('linal-grades');
-      var v = inp.value === '' ? null : Math.min(f[2], Math.max(0, +inp.value));
-      if (v === null || !isFinite(v)) delete G[f[0]]; else G[f[0]] = v;
-      sv('linal-grades', G); calc();
+  var G = ld('linal-grades');
+  function build() {
+    gc.textContent = '';
+    var tr = G.tr === 'p' ? 'p' : 'f', NQ = tr === 'p' ? 8 : 12, QM = tr === 'p' ? 5 : 3, BEST = tr === 'p' ? 6 : 10;
+    var sw = el('div', 'row');
+    [['f', 'Full Track'], ['p', 'Partial Track']].forEach(function (o) {
+      var b = el('button', 'btn sm' + (tr === o[0] ? '' : ' ghost'), o[1]); b.type = 'button'; b.setAttribute('aria-pressed', tr === o[0]);
+      b.addEventListener('click', function () { G = ld('linal-grades'); G.tr = o[0]; sv('linal-grades', G); build(); }); sw.appendChild(b);
     });
-    l.appendChild(inp); l.appendChild(el('small', 'mut', 'з ' + f[2])); grid.appendChild(l);
-  });
-  var res = el('div', 'gres'); gc.appendChild(grid); gc.appendChild(res);
-  function calc() {
-    var raw = 0, left = 0;
-    FIELDS.forEach(function (f) { if (G[f[0]] != null) raw += +G[f[0]]; else left += f[2]; });
-    var rec = Math.min(100, raw), best = Math.min(100, raw + left);
-    res.textContent = '';
-    res.appendChild(el('p', null, 'Сума: ' + (Math.round(raw * 10) / 10) + ' з 108 → у відомість іде ' + (Math.round(rec * 10) / 10) + ' зі 100.'));
-    res.appendChild(el('p', 'mut', left ? 'Ще не внесено компонентів на ' + left + ' балів; максимум, який ще можна отримати: ' + (Math.round(best * 10) / 10) + '.' : 'Усі компоненти внесено.'));
-    [60, 75, 90].forEach(function (goal) {
-      if (!left) return;
-      var need = goal - raw;
-      res.appendChild(el('p', 'mut', need <= 0 ? 'Мета ' + goal + ': уже досягнута.' : need > left ? 'Мета ' + goal + ': вже недосяжна.' : 'Мета ' + goal + ': потрібно ще ' + (Math.round(need * 10) / 10) + ' з ' + left + ' (' + Math.round(100 * need / left) + ' % від решти).'));
+    gc.appendChild(sw);
+    var FIELDS = [];
+    for (var i = 1; i <= NQ; i++) FIELDS.push(['q' + i, 'Квіз ' + i, QM]);
+    FIELDS.push(['t1', 'Тест 1', 25], ['t2', 'Тест 2', 25], ['t3', 'Фінал', 30]);
+    var grid = el('div', 'ggrid');
+    FIELDS.forEach(function (f) {
+      var l = el('label', 'gf'); l.appendChild(el('span', null, f[1]));
+      var inp = el('input'); inp.type = 'number'; inp.min = '0'; inp.max = String(f[2]); inp.step = '0.5'; inp.inputMode = 'decimal'; inp.placeholder = '—';
+      inp.setAttribute('aria-label', f[1] + ', максимум ' + f[2]);
+      if (G[f[0]] != null && isFinite(+G[f[0]])) inp.value = String(Math.min(f[2], Math.max(0, +G[f[0]])));
+      inp.addEventListener('input', function () {
+        G = ld('linal-grades');
+        var v = inp.value === '' ? null : Math.min(f[2], Math.max(0, +inp.value));
+        if (v === null || !isFinite(v)) delete G[f[0]]; else G[f[0]] = v;
+        sv('linal-grades', G); calc();
+      });
+      l.appendChild(inp); l.appendChild(el('small', 'mut', 'з ' + f[2])); grid.appendChild(l);
     });
+    var res = el('div', 'gres'); gc.appendChild(grid); gc.appendChild(res);
+    function calc() {
+      var qs = []; for (var i = 1; i <= NQ; i++) qs.push(G['q' + i] != null ? +G['q' + i] : null);
+      var known = qs.filter(function (x) { return x !== null; }).sort(function (a, b) { return b - a; });
+      var unknown = NQ - known.length;
+      var qNow = known.slice(0, BEST).reduce(function (a, b) { return a + b; }, 0);
+      var qMax = known.concat(Array(unknown).fill(QM)).sort(function (a, b) { return b - a; }).slice(0, BEST).reduce(function (a, b) { return a + b; }, 0);
+      var tNow = 0, tLeft = 0; [['t1', 25], ['t2', 25], ['t3', 30]].forEach(function (x) { if (G[x[0]] != null) tNow += +G[x[0]]; else tLeft += x[1]; });
+      var raw = qNow + tNow, best = Math.min(100, qMax + tNow + tLeft);
+      res.textContent = '';
+      res.appendChild(el('p', null, 'Зараз: квізи ' + (Math.round(qNow * 10) / 10) + ' / 30 (найкращі ' + BEST + ' з ' + NQ + ') + тести ' + tNow + ' / 80 = ' + (Math.round(raw * 10) / 10) + ' → у відомість ' + Math.min(100, Math.round(raw * 10) / 10) + '.'));
+      res.appendChild(el('p', 'mut', 'Максимум, що ще можна отримати: ' + (Math.round(best * 10) / 10) + '. Для заліку потрібно щонайменше 60.'));
+      [60, 75, 90].forEach(function (goal) {
+        if (raw >= goal) { res.appendChild(el('p', 'mut', 'Мета ' + goal + ': досягнута.')); return; }
+        var left = qMax - qNow + tLeft;
+        res.appendChild(el('p', 'mut', goal > best ? 'Мета ' + goal + ': вже недосяжна.' : 'Мета ' + goal + ': потрібно ще ' + (Math.round((goal - raw) * 10) / 10) + ' з ' + (Math.round(left * 10) / 10) + ' можливих.'));
+      });
+    }
+    calc();
   }
-  calc();
+  build();
 })();

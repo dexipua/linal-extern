@@ -486,7 +486,7 @@ html[data-mode="normal"] .mmap tr>*:nth-child(2),html[data-mode="super"] .mmap t
 .gres{margin-top:12px}.gres p{margin:4px 0}.gres p:first-child{font-weight:700;font-size:1.05rem}
 #backup h3{font-size:1rem;margin:14px 0 4px}
 .sheet + .sheet{margin-top:18px}
-@media print{.sheet + .sheet{break-before:page;margin-top:0}body[data-only="s1"] .sheet:not(.s1),body[data-only="s2"] .sheet:not(.s2),body[data-only="s3"] .sheet:not(.s3){display:none}}
+@media print{.sheet + .sheet{break-before:page;margin-top:0}body[data-only="s0"] .sheet:not(.s0),body[data-only="s1"] .sheet:not(.s1),body[data-only="s2"] .sheet:not(.s2),body[data-only="s3"] .sheet:not(.s3){display:none}}
 
 /* ===================== extern exams ===================== */
 details.exw{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);margin:10px 0}
@@ -503,3 +503,12 @@ details.exw>.test{margin:0;border:0;border-top:1px solid var(--line);border-radi
 .test .p ol{margin:6px 0;padding-left:1.4em}
 
 .fstoast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;display:flex;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--acc);border-radius:12px;padding:8px 12px;box-shadow:0 6px 24px rgba(0,0,0,.25);font-size:.92rem;max-width:calc(100vw - 32px)}
+
+/* ===================== extern placement ===================== */
+.exbanner{margin:12px 0;padding:12px 16px;border-radius:var(--r);background:var(--hi-soft);border:1px solid var(--hi);font-size:.95rem}
+.exbanner[hidden]{display:none}
+.exverdict{flex-basis:100%;font-weight:600;font-size:.92rem}
+.exverdict.waiver,.extres.waiver{color:var(--okfg)}.exverdict.partial,.extres.partial{color:var(--hi)}.exverdict.full,.extres.full{color:var(--l3)}
+.extres{margin:10px 0 0}
+.tbadge{display:inline-block;font:700 .72rem var(--fb);padding:1px 6px;border-radius:999px;margin-right:4px}
+.tbadge.t1{background:var(--acc-soft);color:var(--acc)}.tbadge.t2{background:var(--hi-soft);color:var(--hi)}.tbadge.t3{background:rgba(120,200,140,.15);color:var(--okfg)}
